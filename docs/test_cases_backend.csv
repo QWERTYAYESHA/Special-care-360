@@ -1,0 +1,127 @@
+ID,module,technique,input,expected,actual,Pass/Fail,mode
+PY-001,Health & Root,EP,GET /health and GET /,200 OK with status=healthy and API metadata,200 OK; status=healthy,Pass,Mock
+PY-002,Auth Middleware,negative,GET /api/students with Authorization=None,401 Unauthorized (missing Bearer token),401 Unauthorized,Pass,Mock
+PY-003,Auth Middleware,negative,GET /api/students with Authorization='',401 Unauthorized (empty header),401 Unauthorized,Pass,Mock
+PY-004,Auth Middleware,negative,GET /api/students with Authorization='Basic abc123',401 Unauthorized (non-Bearer scheme),401 Unauthorized,Pass,Mock
+PY-005,Auth Middleware,negative,GET /api/students with Authorization='Bearer',401 Unauthorized (missing token body),401 Unauthorized,Pass,Mock
+PY-006,Auth Middleware,security,Invalid Firebase ID token or UID containing '/',401 Unauthorized; slash UID rejected,401 Unauthorized,Pass,Mock
+PY-007,Auth Middleware,negative,Authenticated token with missing users/{uid} doc,403 Forbidden (profile missing),403 Forbidden,Pass,Mock
+PY-008,Auth Middleware,security,Approved-gate check with user status='pending',403 Forbidden (account pending approval),403 Forbidden,Pass,Mock
+PY-009,Auth Middleware,security,Approved-gate check with user status='disabled',403 Forbidden (account disabled),403 Forbidden,Pass,Mock
+PY-010,Auth Middleware,negative,Approved user doc missing centerId,403 Forbidden (missing centerId),403 Forbidden,Pass,Mock
+PY-011,Auth Middleware,security,User doc uid mismatches token uid (forged UID),403 Forbidden (forged UID rejected),403 Forbidden,Pass,Mock
+PY-012,Auth Middleware,security,require_approved and require_role with cross-center / wrong-role inputs,Enforces centerId match and allowed role list,Enforced 403 on wrong center/role,Pass,Mock
+PY-013,Auth Router,EP,POST /api/auth/register & POST /api/auth/profile for teacher/parent,Creates pending registration / updates own safe profile fields,200 OK; pending status preserved,Pass,Mock
+PY-014,Auth Router,negative,POST /api/auth/register with role='caregiver' and valid centerId,200 OK (accepts all 5 SRS/firestore.rules roles),400 Bad Request: Invalid role (BUG-08),Fail,Mock
+PY-015,Auth Router,security,GET /api/auth/me and POST /api/auth/offboard/{uid} (self vs admin),Returns own profile; admin-only offboard disables target,200 OK for admin; non-admin denied,Pass,Mock
+PY-016,Student Access,security,"authorize_student_data across admin, teacher, therapist, caregiver, parent, cross-center",Allows linked same-center actors; denies cross-center/unassigned/other parent,All access and denial assertions passed,Pass,Mock
+PY-017,Student Access,BVA,"valid_id with empty, '/', '..', >128 chars, valid alphanumeric/hyphen",Rejects invalid/traversal IDs (400/422); accepts valid IDs,All boundary IDs handled as expected,Pass,Mock
+PY-018,Student Access,BVA,"validate_assignments with <=4 vs 5 therapists, <=3 vs 4 caregivers, wrong center","Rejects >4 therapists, >3 caregivers, or cross-center user",Raised 400/403 on limit/center violation,Pass,Mock
+PY-019,Students Router,EP,Empty center student list + GET /api/students?centerId=c1 as assigned caregiver,Returns [] when empty and linked student list for caregiver,Empty list 200 OK; caregiver got 403 Forbidden (BUG-09),Fail,Mock
+PY-020,Students Router,BVA,POST /api/students with age=0 (valid lower boundary) + Unicode/Urdu name,200 OK student created,200 OK,Pass,Mock
+PY-021,Students Router,BVA,POST /api/students with age=16 (valid upper boundary),200 OK student created,200 OK,Pass,Mock
+PY-022,Students Router,BVA,POST /api/students with age=17 (above max age boundary),400 Bad Request (age out of range),400 Bad Request,Pass,Mock
+PY-023,Students Router,BVA,POST /api/students with age=-1 (negative age),400 Bad Request (invalid negative age),400 Bad Request,Pass,Mock
+PY-024,CarePlan & Medical,security,"Stale carePlan version update, therapist update, parent read-only medical check",409 Conflict on stale version; therapist succeeds; parent write denied,409 / 200 / 403 verified,Pass,Mock
+PY-025,Daily Care Journal,EP,POST /api/daily-care with past date 2025-01-15 + Urdu/emoji + duplicate date,200 OK persisted; duplicate date overwrites cleanly,200 OK persisted and overwritten,Pass,Mock
+PY-026,Daily Care Journal,BVA,POST /api/daily-care with current date 2026-12-04 + Urdu/emoji,200 OK persisted,200 OK,Pass,Mock
+PY-027,Daily Care Journal,EP,POST /api/daily-care with future date 2027-03-01 + Urdu/emoji,200 OK persisted,200 OK,Pass,Mock
+PY-028,Daily Care Journal,error-path,"History with no journals, missing date query, notification failure tolerance",Empty list / 404 or 422 on missing date; journal still saves if notification fails,Returned expected status and tolerance,Pass,Mock
+PY-029,ABC Tracker,EP,GET /api/abc/patterns/{id} and /heatmap/{id} on empty and populated logs,Returns zero counts when empty and accurate tallies when populated,200 OK with expected counts,Pass,Mock
+PY-030,AI Insights,error-path,GET /ai-insights/abc/{id} with <5 incidents + missing GEMINI_API_KEY (>=5 incidents),Insufficient data msg (<5); 503 when GEMINI_API_KEY missing (BUG-07 probe),<5 handled; missing GEMINI_API_KEY returned 503,Pass,Mock
+PY-031,AI Insights,error-path,"Cohere 429 on ABC, empty IEP, malformed JSON on IEP, Cohere timeout on /next-goal",Graceful fallback or 502/503 (never raw 500 leak),ABC & IEP fell back; /next-goal returned HTTP 500 raw error (BUG-11),Fail,Mock
+PY-032,Regression Alerts,BVA,"POST /api/regression/observations mastery=-1, status=Failed/Declined",422 Unprocessable Entity; no alert,422; alert=False,Pass,Mock
+PY-033,Regression Alerts,BVA,"POST /api/regression/observations mastery=101, status=Achieved",422 Unprocessable Entity; no alert,422; alert=False,Pass,Mock
+PY-034,Regression Alerts,BVA,"POST /api/regression/observations mastery=0, status=Failed/Declined",200 OK; alert triggered=True,200 OK; alert=True,Pass,Mock
+PY-035,Regression Alerts,BVA,"POST /api/regression/observations mastery=39, status=Failed/Declined",200 OK; alert triggered=True,200 OK; alert=True,Pass,Mock
+PY-036,Regression Alerts,BVA,"POST /api/regression/observations mastery=39, status=In Progress",422 Unprocessable Entity (status/percent mismatch),422; alert=False,Pass,Mock
+PY-037,Regression Alerts,BVA,"POST /api/regression/observations mastery=40, status=In Progress",200 OK; alert triggered=True,200 OK; alert=True,Pass,Mock
+PY-038,Regression Alerts,BVA,"POST /api/regression/observations mastery=40, status=Failed/Declined",422 Unprocessable Entity (status/percent mismatch),422; alert=False,Pass,Mock
+PY-039,Regression Alerts,BVA,"POST /api/regression/observations mastery=79, status=In Progress",200 OK; alert triggered=True,200 OK; alert=True,Pass,Mock
+PY-040,Regression Alerts,BVA,"POST /api/regression/observations mastery=79, status=Achieved",422 Unprocessable Entity (status/percent mismatch),422; alert=False,Pass,Mock
+PY-041,Regression Alerts,BVA,"POST /api/regression/observations mastery=80, status=Achieved",200 OK; alert triggered=False,200 OK; alert=False,Pass,Mock
+PY-042,Regression Alerts,BVA,"POST /api/regression/observations mastery=81, status=Achieved",200 OK; alert triggered=False,200 OK; alert=False,Pass,Mock
+PY-043,Regression Alerts,BVA,"POST /api/regression/observations mastery=100, status=Achieved",200 OK; alert triggered=False,200 OK; alert=False,Pass,Mock
+PY-044,Regression Alerts,EP,"Consecutive drops escalation -> Monitoring to Regression Warning, resolve & new episode",Escalates on 2nd drop; resets cleanly post-resolve,Verified escalation and post-resolve cycle,Pass,Mock
+PY-045,Therapy Sessions,BVA,POST /api/therapy-sessions with durationMinutes=0,422 Unprocessable Entity,422,Pass,Mock
+PY-046,Therapy Sessions,BVA,POST /api/therapy-sessions with durationMinutes=1 (min valid),201 Created,201,Pass,Mock
+PY-047,Therapy Sessions,BVA,POST /api/therapy-sessions with durationMinutes=240 (max valid),201 Created,201,Pass,Mock
+PY-048,Therapy Sessions,BVA,POST /api/therapy-sessions with durationMinutes=241,422 Unprocessable Entity,422,Pass,Mock
+PY-049,Therapy Sessions,BVA,PUT /api/therapy-sessions/{id} with durationMinutes=0,422 Unprocessable Entity (reject zero duration),200 OK persisted durationMinutes=0 (BUG-10),Fail,Mock
+PY-050,Therapy Timeline,negative,POST /api/therapy-timeline/sessions with start>=end & overlapping therapist slot,422 on invalid time order; 409 on conflict,422 and 409 returned,Pass,Mock
+PY-051,Medication Monitor,BVA,Scheduled dose checked at 59 minutes overdue (<60m grace),missed=False; no missed-dose alert,missed=False,Pass,Mock
+PY-052,Medication Monitor,BVA,Scheduled dose checked at 60 minutes overdue (exact threshold),missed=True; deterministic missed-dose alert,missed=True,Pass,Mock
+PY-053,Medication Monitor,BVA,Scheduled dose checked at 61 minutes overdue (>60m grace),missed=True; duplicate prevented on second run,missed=True,Pass,Mock
+PY-054,Medication Monitor,error-path,Placeholder DB mode & Firestore cursor failure during check_missed_medication_doses,Skips cleanly in placeholder mode; recovers/raises bounded without partial writes,Handled cleanly,Pass,Mock
+PY-055,Panic Alerts,error-path,POST /api/panic/alert fan-out + Firestore transaction failure defer,Creates notifications or sets deliveryStatus=pending on outage,Verified fan-out and defer path,Pass,Mock
+PY-056,Panic Email,error-path,Missing SMTP env -> False; OSError -> False; MIME base64 HTML XSS escaping + Urdu/emoji,Returns False on missing/error; escapes <script>/<b> in UTF-8 HTML,Escaped HTML verified cleanly after MIME decode,Pass,Mock
+PY-057,Appointment Reminders,BVA,Lead time 1441 min (24h + 1m),window=None (too early),window=None,Pass,Mock
+PY-058,Appointment Reminders,BVA,Lead time 1440 min (24h exact),window='24h',window='24h',Pass,Mock
+PY-059,Appointment Reminders,BVA,Lead time 1439 min (24h - 1m),window='24h',window='24h',Pass,Mock
+PY-060,Appointment Reminders,BVA,Lead time 61 min (1h + 1m),window='24h',window='24h',Pass,Mock
+PY-061,Appointment Reminders,BVA,Lead time 60 min (1h exact),window='1h',window='1h',Pass,Mock
+PY-062,Appointment Reminders,BVA,Lead time 59 min (1h - 1m),window='1h',window='1h',Pass,Mock
+PY-063,Appointment Reminders,BVA,Lead time 0 min (at start),window=None,window=None,Pass,Mock
+PY-064,Appointment Reminders,BVA,Lead time -10 min (past session),window=None,window=None,Pass,Mock
+PY-065,Appointment Reminders,EP,"Send-once deduplication, reschedule resets marker, caregiver opt-in recipients",Sends once per window; resending blocked unless rescheduled; caregivers included,All reminder lifecycle checks passed,Pass,Mock
+PY-066,Audit Log,BVA,record_audit with 700-char summary + Firestore add() exception,Truncates summary to <=500 chars; swallows DB failure gracefully,Truncated to 500; exception swallowed,Pass,Mock
+PY-067,Payments (Safepay),BVA,to_paisa(0.01) valid lower bound,1 paisa,1,Pass,Mock
+PY-068,Payments (Safepay),EP,to_paisa(2500.5) decimal conversion,250050 paisa,250050,Pass,Mock
+PY-069,Payments (Safepay),BVA,to_paisa(99999999.99) large positive amount,9999999999 paisa,9999999999,Pass,Mock
+PY-070,Payments (Safepay),BVA,to_paisa(0) zero rejected,Raises ValueError/HTTPException,Rejected cleanly,Pass,Mock
+PY-071,Payments (Safepay),negative,to_paisa(-1) negative integer rejected,Raises ValueError/HTTPException,Rejected cleanly,Pass,Mock
+PY-072,Payments (Safepay),BVA,to_paisa(-0.01) negative cent rejected,Raises ValueError/HTTPException,Rejected cleanly,Pass,Mock
+PY-073,Payments (Safepay),negative,to_paisa('invalid') non-numeric string rejected,Raises ValueError/HTTPException,Rejected cleanly,Pass,Mock
+PY-074,Payments (Safepay),negative,to_paisa(None) null input rejected,Raises ValueError/HTTPException,Rejected cleanly,Pass,Mock
+PY-075,Payments (Safepay),security,"Webhook compact-JSON HMAC signature, >64 KiB body, bad sig, malformed JSON",Accepts valid compact HMAC; 413 on >64 KiB; 401/400 on bad sig/JSON,All webhook guards verified,Pass,Mock
+PY-076,Payments (Safepay),security,Webhook paid-amount mismatch & duplicate callback on already-paid invoice,Rejects/flags mismatch without marking paid; ignores duplicate safely,Mismatch flagged; duplicate idempotent,Pass,Mock
+PY-077,Payments (Safepay),error-path,Safepay checkout HTTP network timeout/error,502 Bad Gateway,502 Bad Gateway,Pass,Mock
+PY-078,Teletherapy,security,JaaS RS256 JWT minting for therapist (moderator=true) vs parent (moderator=false),Valid RS256 JWT with correct room/moderator claims; Jitsi fallback when unconfigured,JWT claims & fallback verified,Pass,Mock
+PY-079,Student Documents,EP,Upload valid PDF (%PDF-1.7) doc.pdf,200/201 OK accepted and metadata saved,Accepted,Pass,Mock
+PY-080,Student Documents,EP,Upload valid PNG magic bytes img.png,200/201 OK accepted,Accepted,Pass,Mock
+PY-081,Student Documents,EP,Upload valid JPEG (.jpg) magic bytes,200/201 OK accepted,Accepted,Pass,Mock
+PY-082,Student Documents,EP,Upload valid JPEG (.jpeg) magic bytes,200/201 OK accepted,Accepted,Pass,Mock
+PY-083,Student Documents,EP,Upload valid DOCX (PK\x03\x04) notes.docx,200/201 OK accepted,Accepted,Pass,Mock
+PY-084,Student Documents,BVA,"10 MiB - 1 / exact / + 1 size check, empty 0B file, Storage 503, DB failure cleanup",Rejects 0B (400) & >10 MiB (413); allows <=10 MiB; rolls back blob on DB error,All size and rollback assertions passed,Pass,Mock
+PY-085,Progress Videos,BVA,Duration >180s & compressed size >12 MiB boundaries,Rejects >180s or >12 MiB compressed payload (400/413),Rejected above limit; accepted within,Pass,Mock
+PY-086,Progress Videos,BVA,Upload >250 MiB limit & archived homePlanActivity upload attempt,Rejects >250 MiB (413) & archived activity upload (400/403),Rejected as expected,Pass,Mock
+PY-087,Progress Videos,BVA,30-day video retention purge boundaries (day 29 vs 30 vs 31),Retains <30d; purges expired >=30d blobs & fields,Purge boundaries verified,Pass,Mock
+PY-088,Progress Videos,error-path,Mocked Gemini quota 429 / timeout / malformed response / success JSON,Returns fallback/error safely without crashing; parses structured summary on success,All failure & success paths passed,Pass,Mock
+EMU-QA-01,Firestore Rules Matrix,security,READ matrix across 27 collection paths x 7 actors (admin/teacher/therapist/parent/caregiver/pending/unauth) + cross-scope,Allows authorized center/child actors only; denies pending/unauth/cross-scope,"Passed (10,878 ms)",Pass,Emulator
+EMU-QA-02,Firestore Rules Matrix,security,"CREATE/UPDATE/DELETE matrix across clinical, operational & server-only collections","Enforces server-only writes, delete restrictions, and linked-child ownership",Passed,Pass,Emulator
+EMU-QA-03,Firestore Rules Matrix,security,Self-service role/status/centerId/uid escalation + caregiver 12-collection write denial + careMessages check,Denies self-escalation & caregiver clinical writes; allows careMessages per rules:46,Passed,Pass,Emulator
+EMU-QA-04,Firestore Rules Matrix,security,"auditLogs read (admin own center), create (web+actorUid), update/delete always denied",Only same-center admin reads; forged/non-web rejected; immutable,Passed,Pass,Emulator
+EMU-QA-05,Storage Rules,security,"uploadString, getBytes, deleteObject across 3 bucket paths x all 7 actors","Strict deny-all (allow read, write: if false) enforced for every browser actor","Passed (1,582 ms)",Pass,Emulator
+EMU-QA-06,Firestore Rules (qa),security,Regression observations and alerts are child-scoped and server-owned,Denied to guardians/cross-scope; therapist resolve fields guarded,Passed,Pass,Emulator
+EMU-QA-07,Firestore Rules (qa),security,"Every protected rule rejects pending and disabled reads, writes and deletes",All reads/writes/deletes rejected for pending and disabled users,Passed,Pass,Emulator
+EMU-QA-08,Firestore Rules (qa),security,"Cross-family, class, therapist and centre reads denied for clinical records","p2, t2, h2, a2 denied across clinical documents",Passed,Pass,Emulator
+EMU-QA-09,Firestore Rules (qa),security,"Forged UID, role and approval cannot be written through self-service",All escalation fields rejected by users/{uid} rule,Passed,Pass,Emulator
+EMU-QA-10,Firestore Rules (qa),security,Class and therapist queries enforce assignment at the database,Queries constrained by assigned teacherId/therapistIds,Passed,Pass,Emulator
+EMU-QA-11,Firestore Rules (qa),negative,Malformed references and forged actors cannot create clinical records,Rejected at Firestore rules level,Passed,Pass,Emulator
+EMU-QA-12,Firestore Rules (qa),EP,Enrollment requires all main documents and approved valid assignments atomically,Batch with medicalProfile+carePlan succeeds; partial rejected,Passed,Pass,Emulator
+EMU-QA-13,Firestore Rules (qa),EP,Child record queries and activity threads prove authorized scope,Scoped queries succeed only for assigned actors,Passed,Pass,Emulator
+EMU-QA-14,Firestore Rules (qa),security,Guardians can query own invoices/payments but not another family,p1 allowed; p2 & caregiver denied,Passed,Pass,Emulator
+EMU-QA-15,Firestore Rules (qa),security,Parent submits one bank transfer reference; only staff marks invoice paid,Single transferSubmission allowed; status='paid' denied to parent,Passed,Pass,Emulator
+EMU-QA-16,Firestore Rules (qa),security,Clinical edits & directory removal cannot bypass assignment or erase history,Cross-scope edit and destructive delete blocked,Passed,Pass,Emulator
+EMU-QA-17,Firestore Rules (qa),security,Caregivers see only linked children and stay read-only on clinical records,Linked reads pass; clinical writes fail,Passed,Pass,Emulator
+EMU-QA-18,Firestore Rules (qa),security,Care-team messages are append-only and limited to child team,Updates/deletes and non-team sends denied,Passed,Pass,Emulator
+EMU-QA-19,Firestore Rules (qa),security,Documents server-written; audit log append-only & admin-read; reminders server-only,Verified immutability and server-only locks,Passed,Pass,Emulator
+EMU-QA-20,Emulator Workflows,EP,"Regression history reads scoped, sort persisted dates, reject empty centre",Sorted results returned; empty centerId rejected,Passed,Pass,Emulator
+EMU-QA-21,Emulator Workflows,EP,Actual frontend enrollment commits all documents; invalid guardian leaves none,Atomic enrollment commit/rollback verified,Passed,Pass,Emulator
+EMU-QA-22,Emulator Workflows,security,Unauthorized removal preserves records; admin removal atomically archives,Preserved on non-admin; archivedAt set by admin,Passed,Pass,Emulator
+EMU-QA-23,Emulator Workflows,EP,ABC preserves selected occurrence time after reload,Persisted timestamp matches selected time,Passed,Pass,Emulator
+EMU-QA-24,Emulator Workflows,EP,Saved draft reload restores draft goals rather than previous active goals,Draft state restored,Passed,Pass,Emulator
+EMU-QA-25,Emulator Workflows,EP,SMART completeness prompts detect missing detail without blocking clinical review,Prompt warnings returned without blocking save,Passed,Pass,Emulator
+EMU-QA-26,Emulator Workflows,security,Finalized IEP versions appended and cannot overwrite prior clinical records,New version appended; existing record immutable,Passed,Pass,Emulator
+EMU-QA-27,Emulator Workflows,EP,Concurrent goal achievements preserve both histories; unknown IDs fail,Both preserved cleanly; unknown ID errors,Passed,Pass,Emulator
+EMU-QA-28,Emulator Workflows,EP,Duplicate concurrent suggestion acceptance is idempotent,Only one goal added,Passed,Pass,Emulator
+EMU-QA-29,Emulator Workflows,EP,Last-goal deletion persists; stale editor/finalization cannot overwrite newer plan,Optimistic version guard rejects stale write,Passed,Pass,Emulator
+EMU-QA-30,Emulator Workflows,EP,Actual discussion subscription loads with guardian scope,Messages streamed with guardian access,Passed,Pass,Emulator
+EMU-QA-31,Emulator Workflows,error-path,"API outage records panic as pending, never delivered",deliveryStatus='pending' retained,Passed,Pass,Emulator
+EMU-QA-32,Emulator Workflows,error-path,Offline writes have a bounded unconfirmed result rather than hanging,Resolves within timeout bound,Passed,Pass,Emulator
+EMU-QA-33,Emulator Workflows,security,"CSV download creates real file and escapes formulas, quotes and newlines",Formula injection prefixes neutralized,Passed,Pass,Emulator
+EMU-QA-34,Emulator Wrapper,EP,safety-emulator.test.cjs wrapper runs backend test_safety_emulator.py,Exit code 0; EMULATOR_PANIC_DELIVERY_MS=4109,"Passed (8,116 ms)",Pass,Emulator
+EMU-QA-35,Emulator Wrapper,EP,safety-emulator.test.cjs wrapper runs backend test_regression_emulator.py,Exit code 0; single alert preserved,"Passed (3,740 ms)",Pass,Emulator
+EMU-PY-01,Panic Delivery (Emulator),EP,4 concurrent threads call dispatch_alert on same Firestore doc (fresh/cleared emulator),All return delivered; exactly 2 notifications written,Passed in all 3 isolated runs (run1/2/3); note task-897 dirty contention hit 409 once,Pass,Emulator
+EMU-PY-02,Medication Monitor (Emulator),EP,4 concurrent threads call _commit_missed_dose on same dose doc (fresh/cleared emulator),"Exactly 1 returns True, 2 notifications, alertSent=True",Passed in all 3 isolated runs (run1/2/3); note task-897 dirty contention hit 409 once,Pass,Emulator
+EMU-PY-03,Regression Alerts (Emulator),EP,2 concurrent failed observations + duplicate requestId retry on unique UUID student,Escalates Monitoring->Regression Warning; single alert preserved,Passed across all runs,Pass,Emulator
