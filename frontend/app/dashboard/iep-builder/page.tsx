@@ -12,6 +12,7 @@ import toast from "react-hot-toast";
 
 import RegressionAlertsBanner from "@/components/students/RegressionAlertsBanner";
 import { BrainCircuit, Sparkles, Plus, Trash2, Save, CheckCircle, AlertTriangle, FileText, Clock, Target, Activity, ShieldAlert, Trophy, ChevronDown, ChevronUp, Eye } from "lucide-react";
+import { useStudentViewAudit } from "@/lib/use-view-audit";
 
 function displayIepHistoryDate(value: unknown): string {
   try {
@@ -31,6 +32,7 @@ export default function IEPBuilderPage() {
   const [students, setStudents] = useState<StudentDoc[]>([]);
   const [selectedStudentId, setSelectedStudentId] = useState<string>("");
   const [selectedStudent, setSelectedStudent] = useState<StudentDoc | null>(null);
+  useStudentViewAudit(selectedStudent?.id, selectedStudent?.name, "iep-builder");
 
   // Student Context State
   const [medicalProfile, setMedicalProfile] = useState<MedicalProfile | null>(null);

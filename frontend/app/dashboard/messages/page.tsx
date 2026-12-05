@@ -6,6 +6,7 @@ import { MessageSquare, Send, ShieldCheck, Users } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { scopeOf, studentsDb, type StudentDoc } from "@/lib/firestore-api";
 import { careMessagesDb, MAX_MESSAGE_LENGTH, type CareMessage } from "@/lib/messaging-api";
+import { useStudentViewAudit } from "@/lib/use-view-audit";
 
 const ROLE_LABEL: Record<string, string> = {
   admin: "Admin", teacher: "Teacher", therapist: "Therapist", parent: "Parent", caregiver: "Caregiver",
@@ -16,6 +17,7 @@ export default function MessagesPage() {
   const [students, setStudents] = useState<StudentDoc[] | null>(null);
   const [studentsError, setStudentsError] = useState(false);
   const [selectedId, setSelectedId] = useState("");
+  useStudentViewAudit(selectedId, students?.find(s => s.id === selectedId)?.name, "care-messages");
   const [messages, setMessages] = useState<CareMessage[] | null>(null);
   const [threadError, setThreadError] = useState(false);
   const [draft, setDraft] = useState("");

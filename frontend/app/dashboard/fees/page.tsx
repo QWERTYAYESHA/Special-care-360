@@ -18,6 +18,7 @@ import {
 
   FileText
 } from "lucide-react";
+import { useStudentViewAudit } from "@/lib/use-view-audit";
 
 interface Invoice {
   studentId: string;
@@ -49,6 +50,7 @@ export default function ParentFeesPage() {
   
   const [children, setChildren] = useState<StudentDoc[]>([]);
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
+  useStudentViewAudit(selectedChildId, children.find(c => c.id === selectedChildId)?.name, "fees");
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);

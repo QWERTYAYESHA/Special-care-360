@@ -23,6 +23,7 @@ import {
   AlertTriangle,
   X,
 } from "lucide-react";
+import { useStudentViewAudit } from "@/lib/use-view-audit";
 
 export default function HomePlanPage() {
   const { profile } = useAuth();
@@ -32,6 +33,7 @@ export default function HomePlanPage() {
 
   const [students, setStudents] = useState<StudentDoc[]>([]);
   const [selectedStudentId, setSelectedStudentId] = useState<string>("");
+  useStudentViewAudit(selectedStudentId, students.find(s => s.id === selectedStudentId)?.name, "home-plan");
   const [activities, setActivities] = useState<HomePlanActivity[]>([]);
   const [logs, setLogs] = useState<HomePlanLog[]>([]);
   const [loading, setLoading] = useState(true);

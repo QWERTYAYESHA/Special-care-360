@@ -12,6 +12,7 @@ import { useAuth } from "@/lib/auth-context";
 import toast from "react-hot-toast";
 import ReactMarkdown from "react-markdown";
 import { Sparkles, BarChart2, TrendingUp, Search, Zap, BrainCircuit, Lightbulb, ClipboardList, Save, X, Filter, MapPin, Ear, Clock } from "lucide-react";
+import { useStudentViewAudit } from "@/lib/use-view-audit";
 
 const NO_FILTERS = { from: "", to: "", timeOfDay: "", location: "", sensory: "" };
 
@@ -19,6 +20,7 @@ export default function ABCTrackerPage() {
   const { profile, getIdToken } = useAuth();
   const [students, setStudents] = useState<{ id: string; name: string; parentId?: string }[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<{ id: string; name: string } | null>(null);
+  useStudentViewAudit(selectedStudent?.id, selectedStudent?.name, "abc-tracker");
   const [incidents, setIncidents] = useState<ABCIncident[]>([]);
   // Filters belong to the student they were set for, so switching child
   // starts from a clean slate without resetting state inside an effect.

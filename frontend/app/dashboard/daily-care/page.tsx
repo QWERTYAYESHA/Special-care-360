@@ -11,11 +11,13 @@ import { currentCareDate } from "@/lib/medication-api";
 
 import toast from "react-hot-toast";
 import { AlertTriangle, CheckCircle, Clock, ClipboardList } from "lucide-react";
+import { useStudentViewAudit } from "@/lib/use-view-audit";
 
 export default function DailyCarePage() {
   const { profile } = useAuth();
   const [students, setStudents] = useState<{ id: string; name: string; parentId?: string }[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<{ id: string; name: string } | null>(null);
+  useStudentViewAudit(selectedStudent?.id, selectedStudent?.name, "daily-care");
   const [date, setDate] = useState(currentCareDate);
   const [existingJournal, setExistingJournal] = useState<DailyCareJournal | null>(null);
   const [loading, setLoading] = useState(false);
