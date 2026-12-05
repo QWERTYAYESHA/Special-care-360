@@ -178,7 +178,7 @@ test.describe("Stage 4a - panic alert latency (local emulators)", () => {
         landmark: /Admin Panel/,
       });
       await receiverPage.getByRole("link", { name: "Alerts", exact: true }).click({ timeout: ACTION_TIMEOUT }); await expect(receiverPage).toHaveURL(/\/dashboard\/admin\/alerts/, { timeout: ACTION_TIMEOUT });
-      await expect(receiverPage.getByRole("button", { name: "All", exact: true })).toBeVisible({ timeout: ACTION_TIMEOUT });
+      await expect(receiverPage.getByRole("button", { name: "all", exact: true })).toBeVisible({ timeout: ACTION_TIMEOUT });
 
       // Login trigger (teacher) and open panic page.
       await login(triggerPage, {
@@ -189,7 +189,7 @@ test.describe("Stage 4a - panic alert latency (local emulators)", () => {
         landmark: /Students|Select a Student/i,
       });
       // Teacher is allowed to /dashboard/panic (layout.tsx:18, sidebar.tsx:33).
-      await triggerPage.goto("http://127.0.0.1:3000/dashboard/panic", { timeout: ACTION_TIMEOUT });
+      await triggerPage.getByRole("link", { name: /Panic Alert/ }).click({ timeout: ACTION_TIMEOUT }); await expect(triggerPage).toHaveURL(/\/dashboard\/panic/, { timeout: ACTION_TIMEOUT });
 
       for (let i = 1; i <= RUNS; i++) {
         let description = `E2E-PANIC-RUN-${i}-setup-failed`;
@@ -310,4 +310,6 @@ test.describe("Stage 4a - panic alert latency (local emulators)", () => {
     }
   });
 });
+
+
 

@@ -633,3 +633,10 @@ Evidence: docs/bug12-response.json
 
 ## Stage 4a: Panic alert latency - Not Executed yet
 e2e/tests/panic.spec.ts did not reach the measurement. Attempt 1: frontend not running (connection refused). Attempt 2: receiver was still on Admin Panel. Attempt 3: reached /dashboard/admin/alerts but the test selector for the "All" button found no element. No latency was measured; no app bug is concluded.
+
+## Stage 4a: Panic alert latency measured (10/10 runs passed, run manually)
+This supersedes the earlier "Not Executed yet" note.
+Teacher triggers via UI; admin sees the alert on /dashboard/admin/alerts. Click to receiver visible: median 1253.5 ms, p95 1993 ms, max 1993 ms (SRS 5000 ms), local emulators, synthetic data. Email delivery and real network not tested.
+Observation (investigation pending): in all 10 runs the sender saw "Alert Recorded - Delivery Unconfirmed", so backend notification delivery was not confirmed to the user.
+Earlier failed attempts were caused by the frontend not running and by test navigation/selector errors. Whether direct URL navigation to dashboard pages redirects elsewhere still needs a manual check.
+Raw data: docs/panic_latency.csv
