@@ -71,6 +71,18 @@ class Collection:
         return None, ref
 
 
+class CollectionGroup:
+    """Every collection with this id, at any depth (like Firestore's collection_group)."""
+    def __init__(self, db, name):
+        self.db, self.name = db, name
+
+    def stream(self):
+        for path in list(self.db.data):
+            parts = path.split('/')
+            if len(parts) >= 2 and len(parts) % 2 == 0 and parts[-2] == self.name:
+                yield Snapshot(Reference(self.db, path))
+
+
 class Batch:
     def __init__(self, db):
         self.db, self.operations = db, []
@@ -110,6 +122,13 @@ class Store:
 
     def collection(self, name):
         return Collection(self, name)
+
+    def collection_group(self, name):
+        return CollectionGroup(self, name)
+
+    def get_all(self, references):
+        self.reads = getattr(self, 'reads', 0) + len(references)
+        return [Snapshot(reference) for reference in references]
 
     def batch(self):
         return Batch(self)
