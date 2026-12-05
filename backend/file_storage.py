@@ -7,6 +7,10 @@ them, handing out five-minute signed links for downloads and playback.
 
 The bucket is `FIREBASE_STORAGE_BUCKET`, defaulting to the project's default
 bucket `<project-id>.firebasestorage.app`.
+
+FILE_STORAGE_BACKEND=drive switches every function here to the temporary demo
+storage in a private Google Drive folder (`drive_storage.py`), for while the
+project stays on the free Spark plan. Keys are validated here for both backends.
 """
 import logging
 import os
@@ -16,11 +20,30 @@ from urllib.parse import quote
 
 from fastapi import HTTPException
 
-from firebase_admin_init import get_app, is_placeholder_mode
+from firebase_admin_init import get_app, is_placeholder_mode, uses_application_default_credentials
 
 logger = logging.getLogger(__name__)
 LINK_LIFETIME = timedelta(minutes=5)
 _KEY = re.compile(r"[A-Za-z0-9][A-Za-z0-9/_.-]{0,250}")
+
+
+def uses_drive() -> bool:
+    return os.getenv("FILE_STORAGE_BACKEND", "").strip().lower() == "drive"
+
+
+def _valid(key: str) -> str:
+    if not _KEY.fullmatch(key) or ".." in key:
+        raise HTTPException(400, "Invalid file reference.")
+    return key
+
+
+def ensure_configured() -> None:
+    """Raise 503 now, before a large upload is received, if storage is not set up."""
+    if uses_drive():
+        import drive_storage
+        drive_storage.ensure_configured()
+    else:
+        _bucket()
 
 
 def _bucket():
@@ -40,12 +63,13 @@ def _bucket():
 
 
 def _blob(key: str):
-    if not _KEY.fullmatch(key) or ".." in key:
-        raise HTTPException(400, "Invalid file reference.")
-    return _bucket().blob(key)
+    return _bucket().blob(_valid(key))
 
 
 def put(key: str, data: bytes, content_type: str) -> None:
+    if uses_drive():
+        import drive_storage
+        return drive_storage.put(_valid(key), data, content_type)
     blob = _blob(key)
     blob.cache_control = "private, max-age=0"
     try:
@@ -60,6 +84,9 @@ def put(key: str, data: bytes, content_type: str) -> None:
 
 def delete(key: str) -> None:
     """Delete an object; a missing object counts as deleted."""
+    if uses_drive():
+        import drive_storage
+        return drive_storage.delete(_valid(key))
     from google.api_core.exceptions import NotFound
 
     try:
@@ -74,6 +101,9 @@ def delete(key: str) -> None:
 
 
 def read(key: str, max_bytes: int) -> bytes:
+    if uses_drive():
+        import drive_storage
+        return drive_storage.read(_valid(key), max_bytes)
     try:
         data = _blob(key).download_as_bytes(timeout=180)
     except HTTPException:
@@ -85,14 +115,33 @@ def read(key: str, max_bytes: int) -> bytes:
     return data
 
 
+def _iam_signing() -> dict:
+    """Without a key file (Cloud Run identity) there is no private key to sign
+    with, so signing goes through the IAM signBlob API. The service account
+    needs roles/iam.serviceAccountTokenCreator on itself."""
+    if not uses_application_default_credentials():
+        return {}
+    import google.auth
+    from google.auth.transport.requests import Request
+
+    creds, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+    if not creds.valid:
+        creds.refresh(Request())
+    return {"service_account_email": creds.service_account_email, "access_token": creds.token}
+
+
 def signed_url(key: str, download_name: str | None = None) -> str:
     """Five-minute GET link. With download_name the browser saves the file."""
+    if uses_drive():
+        import drive_storage
+        return drive_storage.signed_url(_valid(key), download_name)
     disposition = None
     if download_name:
         disposition = f"attachment; filename*=UTF-8''{quote(download_name)}"
     try:
         return _blob(key).generate_signed_url(
             version="v4", expiration=LINK_LIFETIME, method="GET", response_disposition=disposition,
+            **_iam_signing(),
         )
     except HTTPException:
         raise

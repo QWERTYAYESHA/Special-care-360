@@ -24,14 +24,15 @@ class FakeBlob:
     def download_as_bytes(self, timeout):
         return self.bucket.objects[self.key][0]
 
-    def generate_signed_url(self, version, expiration, method, response_disposition):
+    def generate_signed_url(self, version, expiration, method, response_disposition, **iam):
         self.bucket.signed.append((self.key, version, expiration, method, response_disposition))
+        self.bucket.iam.append(iam)
         return f"https://signed/{self.key}"
 
 
 class FakeBucket:
     def __init__(self):
-        self.objects, self.signed = {}, []
+        self.objects, self.signed, self.iam = {}, [], []
 
     def blob(self, key):
         return FakeBlob(self, key)
@@ -41,6 +42,7 @@ class FileStorageTests(unittest.TestCase):
     def setUp(self):
         self.bucket = FakeBucket()
         p = patch("file_storage._bucket", return_value=self.bucket); p.start(); self.addCleanup(p.stop)
+        p = patch.dict("os.environ", {"FILE_STORAGE_BACKEND": "firebase"}); p.start(); self.addCleanup(p.stop)
 
     def test_put_is_private_and_never_overwrites(self):
         file_storage.put("student-documents/s1/d1", b"%PDF", "application/pdf")
@@ -55,6 +57,18 @@ class FileStorageTests(unittest.TestCase):
         key, version, expiration, method, disposition = self.bucket.signed[0]
         self.assertEqual((version, method, expiration.total_seconds()), ("v4", "GET", 300))
         self.assertEqual(disposition, "attachment; filename*=UTF-8''Speech%20report.pdf")
+
+    def test_key_file_signs_locally(self):
+        file_storage.signed_url("k/doc")
+        self.assertEqual(self.bucket.iam[0], {})
+
+    def test_platform_identity_signs_through_iam(self):
+        class Creds:
+            valid, service_account_email, token = True, "api@example.iam.gserviceaccount.com", "tok"
+        with patch("file_storage.uses_application_default_credentials", return_value=True),                 patch("google.auth.default", return_value=(Creds(), "proj")):
+            file_storage.signed_url("k/doc")
+        self.assertEqual(self.bucket.iam[0], {"service_account_email": "api@example.iam.gserviceaccount.com",
+                                              "access_token": "tok"})
 
     def test_delete_of_missing_object_is_not_an_error(self):
         file_storage.delete("k/missing")

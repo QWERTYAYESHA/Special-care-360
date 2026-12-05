@@ -138,7 +138,7 @@ async def upload_video(student_id: str, activity_id: str, request: Request,
     if not activity.get("active"):
         raise HTTPException(409, "This activity is archived.")
     # Fail fast, before receiving up to 250 MB, if storage is not configured.
-    await run_in_threadpool(file_storage._bucket)
+    await run_in_threadpool(file_storage.ensure_configured)
     if not UPLOAD_SLOTS.acquire(blocking=False):
         raise HTTPException(429, "Video uploads are busy. Try again shortly.")
     try:
