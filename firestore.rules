@@ -243,6 +243,10 @@ service cloud.firestore {
     match /appointmentReminders/{id} {
       allow read, write: if false;
     }
+    // Browser push subscriptions (optional). Written and read only by the API.
+    match /pushSubscriptions/{id} {
+      allow read, write: if false;
+    }
     // One care-team conversation per child; append-only, members only.
     match /careMessages/{id} {
       allow read: if record(resource.data);
