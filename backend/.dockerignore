@@ -1,0 +1,15 @@
+# Never ship credentials or local state in the image.
+serviceAccountKey.json
+*.json
+.env
+.env.*
+env.local.example
+mock_db.json
+venv/
+__pycache__/
+*.pyc
+tests/
+emoji_locations.txt
+find_emojis*.py
+Dockerfile
+.dockerignore
