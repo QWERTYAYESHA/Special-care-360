@@ -171,7 +171,7 @@ export default function HomePlanPage() {
           <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase" }}>
             Student
           </label>
-          <select
+          <select aria-label="Student"
             className="glass-input"
             value={selectedStudentId}
             onChange={(e) => setSelectedStudentId(e.target.value)}

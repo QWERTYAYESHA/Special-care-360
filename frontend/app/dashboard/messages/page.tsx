@@ -141,7 +141,7 @@ export default function MessagesPage() {
                 </div>
                 <div style={{
                   padding: "10px 14px", borderRadius: 14, fontSize: "0.9rem", lineHeight: 1.5, whiteSpace: "pre-wrap", wordBreak: "break-word",
-                  background: mine ? "var(--accent-teal)" : "rgba(61,79,107,0.06)", color: mine ? "#fff" : "var(--text-primary)",
+                  background: mine ? "var(--accent-teal-strong)" : "rgba(61,79,107,0.06)", color: mine ? "#fff" : "var(--text-primary)",
                 }}>
                   {m.text}
                 </div>

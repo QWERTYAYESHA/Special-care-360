@@ -66,7 +66,7 @@ export default function CarePlanTab({ studentId, carePlan: initial, canEdit, onC
       const data = await res.json();
       setAiSuggestions(data.goals || []);
       setAiSummary(data.summary || "");
-      toast.success(`Generated ${data.goals?.length || 0} AI goals with Correlation`);
+      toast.success(`Drafted ${data.goals?.length || 0} AI goals for your review`);
     } catch (err) {
       console.error(err);
       toast.error(err instanceof Error ? err.message : "Error generating IEP");
@@ -196,7 +196,7 @@ export default function CarePlanTab({ studentId, carePlan: initial, canEdit, onC
                   </button>
                 </div>
 
-                {/* Correlation Metrics Badge */}
+                {/* What the AI says this goal responds to. Model-reported confidence numbers are not shown: they are not measurements. */}
                 {sug.correlation && (
                   <div style={{
                     marginTop: "8px",
@@ -216,9 +216,6 @@ export default function CarePlanTab({ studentId, carePlan: initial, canEdit, onC
                     </div>
                     <span style={{ color: "var(--text-primary)", fontWeight: 500 }}>
                       {sug.correlation.factor}
-                    </span>
-                    <span className="chip" style={{ background: "#ede9fe", color: "#6d28d9", fontSize: "0.72rem", padding: "2px 8px" }}>
-                      Confidence: {(sug.correlation.score * 100).toFixed(0)}% ({sug.correlation.strength})
                     </span>
                   </div>
                 )}
@@ -242,7 +239,7 @@ export default function CarePlanTab({ studentId, carePlan: initial, canEdit, onC
             <input className="glass-input" placeholder="Goal title…" value={newGoal.title} onChange={e => setNewGoal(g => ({ ...g, title: e.target.value }))} autoFocus />
             <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
               <label style={{ fontSize: "0.82rem", fontWeight: 600, color: "var(--text-secondary)", minWidth: "80px" }}>Progress</label>
-              <input type="range" min={0} max={100} value={newGoal.progressPercent} onChange={e => setNewGoal(g => ({ ...g, progressPercent: Number(e.target.value) }))} style={{ flex: 1 }} />
+              <input aria-label="Progress" type="range" min={0} max={100} value={newGoal.progressPercent} onChange={e => setNewGoal(g => ({ ...g, progressPercent: Number(e.target.value) }))} style={{ flex: 1 }} />
               <span style={{ fontSize: "0.82rem", fontWeight: 700, minWidth: "36px" }}>{newGoal.progressPercent}%</span>
             </div>
             <select className="glass-input" value={newGoal.status} onChange={e => setNewGoal(g => ({ ...g, status: e.target.value as IEPGoal["status"] }))}>
@@ -300,7 +297,7 @@ export default function CarePlanTab({ studentId, carePlan: initial, canEdit, onC
                   border: "1px solid rgba(124, 58, 237, 0.15)"
                 }}>
                   <Link2 size={12} />
-                  <span><strong>{goal.correlation.correlatedPillar} Link:</strong> {goal.correlation.factor} ({(goal.correlation.score * 100).toFixed(0)}% match)</span>
+                  <span><strong>{goal.correlation.correlatedPillar} Link:</strong> {goal.correlation.factor}</span>
                 </div>
               )}
 

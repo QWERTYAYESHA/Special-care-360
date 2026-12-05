@@ -110,7 +110,7 @@ export default function ActivityThread({
                     style={{
                       padding: "9px 13px",
                       borderRadius: mine ? "12px 12px 3px 12px" : "12px 12px 12px 3px",
-                      background: mine ? "var(--accent-teal)" : "rgba(255,255,255,0.7)",
+                      background: mine ? "var(--accent-teal-strong)" : "rgba(255,255,255,0.7)",
                       color: mine ? "white" : "var(--text-primary)",
                       fontSize: "0.86rem",
                       lineHeight: 1.5,

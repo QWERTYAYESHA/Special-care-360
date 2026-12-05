@@ -132,7 +132,7 @@ export default function MedicalTab({ studentId, profile: initial, canEdit, onCha
             ))}
             <div style={{ gridColumn: "1/-1" }}>
               <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "var(--text-secondary)", marginBottom: "5px" }}>Emergency Protocol</label>
-              <textarea className="glass-input" rows={3} disabled={!canEdit}
+              <textarea aria-label="Emergency Protocol" className="glass-input" rows={3} disabled={!canEdit}
                 placeholder="Step-by-step protocol…"
                 value={data.seizureHistory?.protocol || ""}
                 onChange={e => setData(d => ({ ...d, seizureHistory: { ...d.seizureHistory, protocol: e.target.value } }))}
@@ -283,14 +283,14 @@ export default function MedicalTab({ studentId, profile: initial, canEdit, onCha
           <h3 style={{ margin: "0 0 16px", fontWeight: 700, color: "var(--primary-dark)", fontSize: "1rem", display: "flex", alignItems: "center", gap: "8px" }}><Activity size={18} /> Health Details</h3>
           <div style={{ marginBottom: "12px" }}>
             <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "var(--text-secondary)", marginBottom: "4px" }}>Blood Type</label>
-            <select className="glass-input" disabled={!canEdit} value={data.bloodType || ""} onChange={e => setData(d => ({ ...d, bloodType: e.target.value }))}>
+            <select aria-label="Blood Type" className="glass-input" disabled={!canEdit} value={data.bloodType || ""} onChange={e => setData(d => ({ ...d, bloodType: e.target.value }))}>
               <option value="">Select…</option>
               {BLOOD_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
           </div>
           <div>
             <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "var(--text-secondary)", marginBottom: "4px" }}>Special Physical Needs</label>
-            <textarea className="glass-input" rows={4} disabled={!canEdit}
+            <textarea aria-label="Special Physical Needs" className="glass-input" rows={4} disabled={!canEdit}
               placeholder="Describe any special physical requirements…"
               value={data.specialPhysicalNeeds || ""}
               onChange={e => setData(d => ({ ...d, specialPhysicalNeeds: e.target.value }))}

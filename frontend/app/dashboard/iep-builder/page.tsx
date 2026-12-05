@@ -621,7 +621,7 @@ export default function IEPBuilderPage() {
           <label style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--primary-dark)" }}>
             Select Student:
           </label>
-          <select
+          <select aria-label="Select Student"
             className="glass-input"
             value={selectedStudentId}
             onChange={(e) => setSelectedStudentId(e.target.value)}
@@ -934,7 +934,7 @@ export default function IEPBuilderPage() {
                     <label style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-secondary)" }}>
                       Goal Area
                     </label>
-                    <select
+                    <select aria-label="Goal Area"
                       className="glass-input"
                       value={newGoal.goalArea}
                       onChange={(e) => setNewGoal({ ...newGoal, goalArea: e.target.value })}
@@ -952,7 +952,7 @@ export default function IEPBuilderPage() {
                     <label style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-secondary)" }}>
                       Target Timeframe
                     </label>
-                    <input
+                    <input aria-label="Target Timeframe"
                       className="glass-input"
                       value={newGoal.targetTimeframe}
                       onChange={(e) => setNewGoal({ ...newGoal, targetTimeframe: e.target.value })}
@@ -966,7 +966,7 @@ export default function IEPBuilderPage() {
                   <label style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-secondary)" }}>
                     SMART Goal Statement
                   </label>
-                  <textarea
+                  <textarea aria-label="SMART Goal Statement"
                     className="glass-input"
                     rows={2}
                     value={newGoal.title}
@@ -980,7 +980,7 @@ export default function IEPBuilderPage() {
                   <label style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-secondary)" }}>
                     Measurement Method
                   </label>
-                  <input
+                  <input aria-label="Measurement Method"
                     className="glass-input"
                     value={newGoal.measurementMethod}
                     onChange={(e) => setNewGoal({ ...newGoal, measurementMethod: e.target.value })}
@@ -1087,7 +1087,7 @@ export default function IEPBuilderPage() {
                     <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase" }}>
                       SMART Goal Statement
                     </label>
-                    <textarea
+                    <textarea aria-label="SMART Goal Statement"
                       className="glass-input"
                       rows={2}
                       value={goal.title}
@@ -1111,7 +1111,7 @@ export default function IEPBuilderPage() {
                       <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--text-secondary)" }}>
                         Measurement Method
                       </label>
-                      <textarea
+                      <textarea aria-label="Measurement Method"
                         className="glass-input"
                         rows={2}
                         value={goal.measurementMethod || ""}
@@ -1131,7 +1131,7 @@ export default function IEPBuilderPage() {
                       <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--text-secondary)" }}>
                         Clinical Rationale
                       </label>
-                      <textarea
+                      <textarea aria-label="Clinical Rationale"
                         className="glass-input"
                         rows={2}
                         value={goal.rationale || ""}

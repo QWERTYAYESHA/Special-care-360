@@ -146,7 +146,7 @@ export default function ABCTrackerPage() {
       {/* Header */}
       <div className="glass-card" style={{ padding: "16px 24px", marginBottom: "24px", display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
         <div>
-          <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "4px", textTransform: "uppercase" }}>Student</label>
+          <label htmlFor={students.length > 1 ? "abc-student-select" : undefined} style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "4px", textTransform: "uppercase" }}>Student</label>
           {students.length > 1 ? (
             <select id="abc-student-select" className="glass-input" style={{ minWidth: "180px" }}
               value={selectedStudent.id}

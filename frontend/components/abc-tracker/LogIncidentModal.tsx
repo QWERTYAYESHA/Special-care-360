@@ -109,17 +109,17 @@ export default function LogIncidentModal({ onClose, onSaved }: Props) {
             </div>
             <div>
               <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "5px", textTransform: "uppercase" }}>Date & Time</label>
-              <input className="glass-input" type="datetime-local" value={dateTime} onChange={e => setDateTime(e.target.value)} />
+              <input aria-label="Date & Time" className="glass-input" type="datetime-local" value={dateTime} onChange={e => setDateTime(e.target.value)} />
             </div>
             <div>
               <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "5px", textTransform: "uppercase" }}>Location</label>
-              <select className="glass-input" value={location} onChange={e => setLocation(e.target.value)}>
+              <select aria-label="Location" className="glass-input" value={location} onChange={e => setLocation(e.target.value)}>
                 {LOCATIONS.map(l => <option key={l}>{l}</option>)}
               </select>
             </div>
             <div>
               <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "5px", textTransform: "uppercase" }}>Duration (minutes)</label>
-              <input className="glass-input" type="number" min={1} max={120} value={duration} onChange={e => setDuration(Number(e.target.value))} />
+              <input aria-label="Duration (minutes)" className="glass-input" type="number" min={1} max={120} value={duration} onChange={e => setDuration(Number(e.target.value))} />
             </div>
           </div>
 

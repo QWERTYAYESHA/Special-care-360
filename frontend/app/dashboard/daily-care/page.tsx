@@ -126,7 +126,7 @@ export default function DailyCarePage() {
       <div className="glass-card" style={{ padding: "18px 24px", marginBottom: "24px", display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
         <div style={{ flex: 1, display: "flex", gap: "16px", flexWrap: "wrap", alignItems: "center" }}>
           <div>
-            <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "4px", textTransform: "uppercase" }}>Student</label>
+            <label htmlFor={students.length > 1 ? "dc-student-select" : undefined} style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "4px", textTransform: "uppercase" }}>Student</label>
             {students.length > 1 ? (
               <select id="dc-student-select" className="glass-input" style={{ minWidth: "180px" }}
                 value={selectedStudent.id} onChange={e => setSelectedStudent(students.find(s => s.id === e.target.value) || students[0])}>
@@ -139,7 +139,7 @@ export default function DailyCarePage() {
             )}
           </div>
           <div>
-            <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "4px", textTransform: "uppercase" }}>Date</label>
+            <label htmlFor="dc-date-select" style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "4px", textTransform: "uppercase" }}>Date</label>
             <input id="dc-date-select" type="date" className="glass-input" value={date} max={currentCareDate()} onChange={e => setDate(e.target.value)} style={{ minWidth: "160px" }} />
           </div>
         </div>

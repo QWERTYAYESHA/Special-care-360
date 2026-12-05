@@ -293,7 +293,7 @@ export default function ParentFeesPage() {
                 borderRadius: "10px",
                 border: "none",
                 cursor: "pointer",
-                background: selectedChildId === c.id ? "var(--accent-teal)" : "rgba(255,255,255,0.4)",
+                background: selectedChildId === c.id ? "var(--accent-teal-strong)" : "rgba(255,255,255,0.4)",
                 color: selectedChildId === c.id ? "white" : "var(--text-primary)",
                 fontWeight: 600,
                 fontSize: "0.88rem",
