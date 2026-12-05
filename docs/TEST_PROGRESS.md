@@ -630,3 +630,6 @@ The UI references this endpoint as a fallback call (frontend/lib/firestore-api.t
 The Playwright probe shows "1 passed" because it only records the response; the security result is a failure.
 A Node assertion (UV_HANDLE_CLOSING) was printed after the probe wrote its output.
 Evidence: docs/bug12-response.json
+
+## Stage 4a: Panic alert latency - Not Executed yet
+e2e/tests/panic.spec.ts did not reach the measurement. Attempt 1: frontend not running (connection refused). Attempt 2: receiver was still on Admin Panel. Attempt 3: reached /dashboard/admin/alerts but the test selector for the "All" button found no element. No latency was measured; no app bug is concluded.
