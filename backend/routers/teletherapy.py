@@ -36,7 +36,7 @@ import logging
 import hashlib
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from jose import jwt
+import jwt  # PyJWT (python-jose dropped: unpatched CVEs)
 
 from firebase_admin_init import get_db
 from middleware.auth_middleware import get_current_user
