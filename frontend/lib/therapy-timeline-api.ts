@@ -18,6 +18,7 @@ import {
   addDoc,
   query,
   where,
+  orderBy,
   onSnapshot,
   serverTimestamp,
   Unsubscribe,
@@ -166,13 +167,17 @@ export const therapyTimelineDb = {
   subscribe: (
     scope: AccessScope,
     onData: (sessions: TherapySession[]) => void,
-    onError: (err: unknown) => void
+    onError: (err: unknown) => void,
+    /** ISO date; sessions starting before it are not loaded. */
+    since: string
   ): Unsubscribe => {
     return onSnapshot(
       query(
         collection(db, "therapySessions"),
         scopeFilter(scope),
-        ...(scope.role === "parent" ? [where("centerId", "==", scope.centerId)] : [])
+        ...(scope.role === "parent" ? [where("centerId", "==", scope.centerId)] : []),
+        where("startDateTime", ">=", since),
+        orderBy("startDateTime", "asc")
       ),
       (snap) => {
         const list = snap.docs.map((d) => {

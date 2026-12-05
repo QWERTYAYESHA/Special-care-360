@@ -35,6 +35,16 @@ export default function DynamicTherapyTimelinePage() {
   const [viewMode, setViewMode] = useState<ViewMode>("week");
   const [cursorDate, setCursorDate] = useState<Date>(new Date());
   const [layoutStyle, setLayoutStyle] = useState<"calendar" | "timeline">("calendar");
+  // Load sessions from 90 days ago, or from the week before the viewed month if
+  // that is earlier, so navigating back still shows its sessions. The key only
+  // changes when the viewed month changes, so paging weeks does not re-query.
+  const since = useMemo(() => {
+    const monthStart = new Date(cursorDate.getFullYear(), cursorDate.getMonth(), 1);
+    monthStart.setDate(monthStart.getDate() - 7);
+    const recent = new Date();
+    recent.setDate(recent.getDate() - 90);
+    return (monthStart < recent ? monthStart : recent).toISOString().slice(0, 10);
+  }, [cursorDate]);
 
   // Filter states
   const [search, setSearch] = useState("");
@@ -77,11 +87,12 @@ export default function DynamicTherapyTimelinePage() {
             : "The therapy calendar could not load. Check your connection and retry.");
         setLoading(false);
         toast.error("Failed to load therapy sessions.");
-      }
+      },
+      since
     );
 
     return () => unsub();
-  }, [profile, scope]);
+  }, [profile, scope, since]);
 
   // ── 2. Load Students and Staff Directory ───────────────────────────────────
   useEffect(() => {
@@ -272,7 +283,7 @@ export default function DynamicTherapyTimelinePage() {
                 padding: "8px 12px",
                 border: "none",
                 borderRadius: 0,
-                background: layoutStyle === "calendar" ? "var(--accent-teal)" : "transparent",
+                background: layoutStyle === "calendar" ? "var(--accent-teal-strong)" : "transparent",
                 color: layoutStyle === "calendar" ? "white" : "var(--primary-dark)",
                 display: "inline-flex",
                 alignItems: "center",
@@ -291,7 +302,7 @@ export default function DynamicTherapyTimelinePage() {
                 padding: "8px 12px",
                 border: "none",
                 borderRadius: 0,
-                background: layoutStyle === "timeline" ? "var(--accent-teal)" : "transparent",
+                background: layoutStyle === "timeline" ? "var(--accent-teal-strong)" : "transparent",
                 color: layoutStyle === "timeline" ? "white" : "var(--primary-dark)",
                 display: "inline-flex",
                 alignItems: "center",
