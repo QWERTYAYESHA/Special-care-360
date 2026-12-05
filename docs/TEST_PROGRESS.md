@@ -640,3 +640,8 @@ Teacher triggers via UI; admin sees the alert on /dashboard/admin/alerts. Click 
 Observation (investigation pending): in all 10 runs the sender saw "Alert Recorded - Delivery Unconfirmed", so backend notification delivery was not confirmed to the user.
 Earlier failed attempts were caused by the frontend not running and by test navigation/selector errors. Whether direct URL navigation to dashboard pages redirects elsewhere still needs a manual check.
 Raw data: docs/panic_latency.csv
+
+## Stage 4a follow-up: "Delivery Unconfirmed" explained (not a delivery failure)
+Firestore emulator check after the run: 10/10 panicAlerts documents had deliveryStatus "delivered", no deliveryError. Stored deliveryLatencyMs: min 2261, median 2841, max 3595 (all under 5000 ms). Local emulators only.
+The test read the sender heading as soon as it first appeared, before delivery status was updated. A later change of the heading on screen was not verified.
+Open observation (not confirmed): the frontend panic request has a 2000 ms timeout, shorter than the stored delivery latencies, so the browser request may be aborted while the backend completes.
