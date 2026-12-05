@@ -219,32 +219,11 @@ export default function IEPBuilderPage() {
       const token = await user?.getIdToken();
       if (!token) throw new Error("Your session has expired. Please sign in again.");
 
-      // Fetch active regression alerts for this student if available
-      let studentAlerts: unknown[] = [];
-      if (profile?.centerId) {
-        try {
-          studentAlerts = await regressionDb.listForStudent(selectedStudentId, profile.centerId);
-        } catch (e) {
-          console.warn("Could not fetch regression alerts for IEP generation:", e);
-        }
-      }
-
-      const currentStudentObj = selectedStudent || students.find((s) => s.id === selectedStudentId);
-
+      // The server reads the student's records itself; nothing from the page is sent.
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/ai-insights/iep/${selectedStudentId}`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          student: currentStudentObj || { id: selectedStudentId, name: "Student" },
-          medical: medicalProfile,
-          incidents: abcIncidents,
-          regressionAlerts: studentAlerts,
-        }),
+        headers: { Authorization: `Bearer ${token}` },
       });
-
 
       if (!response.ok) {
         const errJson = await response.json().catch(() => ({}));
@@ -457,7 +436,7 @@ export default function IEPBuilderPage() {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ achieved_goal: lastAchieved }),
+          body: JSON.stringify({ goalId: lastAchieved.id }),
         }
       );
       if (!response.ok) {
