@@ -517,4 +517,44 @@ Date: 2026-12-05 01:26 PKT (`+05:00`)
   - *Actual:* While raw server SSR/HTML serves in `<10 ms`, simulated mobile 4G Lighthouse measures **Performance `83`** with **`LCP = 3.9 s`** and `TTI = 4.1 s` (exceeding 3s).
 - **Status:** Open.
 
+---
+
+## Stage 4a — Playwright E2E (Login + Dashboard Timing) — PARTIAL (user-reported runs; agent did not execute)
+
+Date recorded: 2026-12-06 (this session). Execution status: **not run by agent** (no shell commands run for verification/execution in this turn; user reported login results).
+
+### Artifacts created (not executed by agent)
+
+- `e2e/tests/login.spec.ts` (created earlier this session): Playwright login coverage for all 5 roles (`admin`, `teacher`, `therapist`, `parent`, `caregiver`) using real selectors from `frontend/app/page.tsx` (`#login-email`, `#login-password`, `#login-submit`, role buttons `Admin Login` / `Teacher Login` / `Therapist Login` / `Parent Login` / `Caregiver Login`). Asserts dashboard URL + role landmark and saves screenshots to `e2e/screenshots/login-<role>.png`. Assumes local Firebase emulators + seeded synthetic data (`e2e/seed.mjs`) + frontend running on `http://127.0.0.1:3000` with `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true`.
+- `e2e/tests/dashboard-timing.spec.ts` (created this session, not executed): per role **5 cold runs** (new browser context per run) and **5 warm runs** (reused browser context per role; cookies/localStorage/sessionStorage cleared between runs so login is exercised each time), measures `login_submit_to_landmark_ms` (login submit click -> dashboard landmark visible), plus **1 reload-after-login** measurement per role (`reload_to_landmark_ms`). Prints median and p95 per role/run type to console and writes CSV to `docs/dashboard_timing.csv`. Labeled **local emulators + production build**. Compares against SRS 2–3s dashboard target as **informational only** (test does **not** fail on SRS target). Test timeout set to 15 minutes.
+
+### User-reported login E2E result (not executed/verified by agent)
+
+| Run | Result (user-reported) | Notes |
+| --- | --- | --- |
+| First run | **4 passed, 1 failed** (5 tests total) | Failure reported as: admin test strict-mode violation — two `<h1>Admin Panel</h1>` elements matched. |
+| Second run (after selector changed to `.first()`) | **5 passed (19.8s)** | User reported pass after changing the admin selector to `.first()`. Agent did not observe terminal output, screenshots, or Playwright report artifacts. |
+
+**Honesty note:** These are user-reported results only. The agent did not run Playwright, did not inspect `e2e/screenshots/`, and did not independently verify the pass/fail counts or timing.
+
+### Stage 4 defect
+
+#### BUG-20 — Duplicate "Admin Panel" `<h1>` Rendered on Admin Dashboard (Strict-Mode Locator Ambiguity)
+- **Severity:** Low
+- **Module:** Frontend layout / admin dashboard (`frontend/components/layout/TopBar.tsx`, `frontend/app/dashboard/admin/page.tsx`, `frontend/app/dashboard/layout.tsx`)
+- **Steps to Reproduce (source-supported):**
+  1. Open the admin dashboard route (`/dashboard/admin`) in the dashboard layout.
+  2. Observe that TopBar renders a page-title `<h1>` from `PAGE_TITLES` and the admin page also renders its own `<h1>`.
+  3. Run a Playwright strict locator like `getByRole('heading', { name: 'Admin Panel' })` against the admin dashboard.
+- **File / Line:** `frontend/components/layout/TopBar.tsx:20` (`"/dashboard/admin": "Admin Panel"`), `frontend/components/layout/TopBar.tsx:239-241` (`<h1 ...>{pageTitle}</h1>`), `frontend/app/dashboard/admin/page.tsx:953-955` (`<h1 ...>Admin Panel</h1>`), `frontend/app/dashboard/layout.tsx:151-154` (renders `<TopBar />` then page `{children}` in the same layout).
+- **Responsive/CSS check (source inspection only):** `frontend/app/globals.css` contains mobile rules hiding `.topbar-user-text` (`@media`, around line 556) but no rule was found that hides the TopBar title `<h1>` or the admin page `<h1>`. Based on source/CSS inspection, **neither heading is hidden by responsive CSS**; both are rendered in the DOM. (Agent did not run the UI to visually confirm.)
+- **Expected vs Actual:**
+  - *Expected:* A single unambiguous page-level "Admin Panel" heading (or distinct heading roles/text) so accessibility semantics and strict Playwright locators resolve to one element.
+  - *Actual:* Two `Admin Panel` `<h1>` headings are rendered (TopBar + admin page content). User-reported Playwright run failed with strict-mode violation until selector was relaxed with `.first()`.
+- **Status:** Open.
+
+### Stage 4 timing run
+- `e2e/tests/dashboard-timing.spec.ts`: **Not Executed** (agent did not run). No `docs/dashboard_timing.csv` produced/verified by agent in this session.
+
+
 
