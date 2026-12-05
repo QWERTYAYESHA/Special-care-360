@@ -173,6 +173,7 @@ export default function AdminDashboard() {
   const [parentAccounts, setParentAccounts] = useState<UserAccount[]>([]);
   const [therapistAccounts, setTherapistAccounts] = useState<UserAccount[]>([]);
   const [caregiverAccounts, setCaregiverAccounts] = useState<UserAccount[]>([]);
+  const [linkingParent, setLinkingParent] = useState<string | null>(null);
   const [teacherAccounts, setTeacherAccounts] = useState<UserAccount[]>([]);
   const [selectedPendingUser, setSelectedPendingUser] = useState<PendingUser | null>(null);
 
@@ -213,7 +214,7 @@ export default function AdminDashboard() {
   const [staffForm, setStaffForm] = useState<{
     name: string;
     subRole: string;
-    role: "Teacher" | "Therapist" | "Admin";
+    role: "Teacher" | "Therapist" | "Admin" | "Caregiver";
     email: string;
     studentsAssigned: number;
     status: "Active" | "Inactive";
@@ -548,7 +549,6 @@ export default function AdminDashboard() {
           name: pName,
           email: pEmail,
           password: pPassword,
-          centerId: profile?.centerId || "center-001",
         });
         toast.success(`Parent account created for ${createdParent.name}`, { id: "create-parent" });
 
@@ -561,7 +561,7 @@ export default function AdminDashboard() {
         selectedGuardianName = createdParent.name;
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Failed to create parent account";
-        if (msg.includes("email-already-in-use")) {
+        if (msg.includes("already exists")) {
           toast.error("This parent email already exists. Switch to 'Existing Parent' to select them.", { id: "create-parent" });
         } else {
           toast.error(msg, { id: "create-parent" });
@@ -704,21 +704,35 @@ export default function AdminDashboard() {
     }
 
     try {
-      toast.loading("Creating staff account...", { id: "create-staff" });
+      toast.loading("Creating account...", { id: "create-staff" });
+      if (staffForm.role === "Caregiver") {
+        // Caregivers are family accounts, not staff: they appear in the student
+        // table's Caregivers column for linking, not in the staff directory.
+        const created = await adminDb.createStaffAccount({
+          name: staffForm.name, email: staffForm.email, password: staffPassword, role: "caregiver",
+        });
+        setCaregiverAccounts(current => [...current.filter(account => account.id !== created.id),
+          { id: created.id, name: created.name, email: created.email, role: "caregiver", status: "approved" }]);
+        setIsAddStaffOpen(false);
+        setStaffForm({ name: "", subRole: "", role: "Teacher", email: "", studentsAssigned: 0, status: "Active" });
+        setStaffPassword("");
+        toast.success(`Caregiver account created for ${created.name}. Link them to a student in the Students table.`, { id: "create-staff" });
+        return;
+      }
+      const staffRole = staffForm.role;
       const createdStaff = await adminDb.createStaffAccount({
         name: staffForm.name,
         email: staffForm.email,
         password: staffPassword,
-        role: staffForm.role.toLowerCase() as "teacher" | "therapist" | "admin",
+        role: staffRole.toLowerCase() as "teacher" | "therapist" | "admin",
         subRole: staffForm.subRole || "Specialist",
-        centerId: profile?.centerId || "center-001",
       });
 
       const newMember: AdminStaff = {
         id: createdStaff.id,
         name: staffForm.name,
         subRole: staffForm.subRole || "Specialist",
-        role: staffForm.role,
+        role: staffRole,
         email: staffForm.email,
         studentsAssigned: 0,
         status: staffForm.status
@@ -732,7 +746,7 @@ export default function AdminDashboard() {
       fetchStaff();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to add staff member";
-      if (msg.includes("email-already-in-use")) {
+      if (msg.includes("already exists")) {
         toast.error("This email already exists in the system.", { id: "create-staff" });
       } else {
         toast.error(msg, { id: "create-staff" });
@@ -1101,7 +1115,7 @@ export default function AdminDashboard() {
                     <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                       <div style={{
                         width: "36px", height: "36px", borderRadius: "50%",
-                        background: "var(--accent-teal)", color: "white",
+                        background: "var(--accent-teal-strong)", color: "white",
                         display: "flex", alignItems: "center", justifyContent: "center",
                         fontWeight: 700, fontSize: "0.85rem"
                       }}>
@@ -1291,6 +1305,7 @@ export default function AdminDashboard() {
             </div>
 
             <select
+              aria-label="Filter by diagnosis"
               className="glass-input"
               value={diagnosisFilter}
               onChange={e => setDiagnosisFilter(e.target.value)}
@@ -1304,6 +1319,7 @@ export default function AdminDashboard() {
             </select>
 
             <select
+              aria-label="Filter by status"
               className="glass-input"
               value={statusFilter}
               onChange={e => setStatusFilter(e.target.value)}
@@ -1324,6 +1340,7 @@ export default function AdminDashboard() {
                   <th>Age</th>
                   <th>Diagnosis</th>
                   <th>Therapist</th>
+                  <th>Parent</th>
                   <th>Caregivers</th>
                   <th>Fee Status</th>
                   <th>Status</th>
@@ -1374,6 +1391,33 @@ export default function AdminDashboard() {
                           <div style={{ fontSize: "0.68rem", color: "var(--text-secondary)", marginTop: 4 }}>Select to assign; Ctrl+click to select multiple.</div>
                         </td>
                         <td>
+                          {/* Changing the parent hands this child's records to another account,
+                              so the API rewrites parentId on every record and audits it. */}
+                          <select aria-label={`Parent for ${s.name}`} className="glass-input" value={s.parentId ?? ""} style={{ maxWidth: 170 }}
+                            disabled={linkingParent === s.id || parentAccounts.length === 0}
+                            onChange={async event => {
+                              const parentId = event.target.value;
+                              if (!parentId) return;
+                              const parent = parentAccounts.find(account => account.id === parentId);
+                              setLinkingParent(s.id);
+                              try {
+                                const { recordsUpdated } = await adminDb.linkParent(String(s.id), parentId);
+                                setStudents(current => current.map(student => student.id === s.id ? { ...student, parentId } : student));
+                                toast.success(`${parent?.name ?? "Parent"} linked to ${s.name}; ${recordsUpdated} records updated.`);
+                              } catch (err) {
+                                console.error("Parent link error:", err);
+                                toast.error(err instanceof Error ? err.message : "Could not link the parent.");
+                              } finally {
+                                setLinkingParent(null);
+                              }
+                            }}>
+                            {!s.parentId && <option value="">No parent linked</option>}
+                            {s.parentId && !parentAccounts.some(account => account.id === s.parentId) && <option value={s.parentId}>Unknown account</option>}
+                            {parentAccounts.map(parent => <option key={parent.id} value={parent.id}>{parent.name}</option>)}
+                          </select>
+                          {linkingParent === s.id && <div style={{ fontSize: "0.68rem", color: "var(--text-secondary)", marginTop: 4 }}>Updating records…</div>}
+                        </td>
+                        <td>
                           <div style={{ fontSize: "0.76rem", fontWeight: 600, marginBottom: 6 }}>
                             {caregiverAccounts.filter(account => (s.caregiverIds ?? []).includes(account.id)).map(account => account.name).join(", ") || "None"}
                           </div>
@@ -1413,6 +1457,8 @@ export default function AdminDashboard() {
                           </select>
                           <button
                             className="btn-ghost"
+                            aria-label={`Delete ${s.name}`}
+                            title="Delete student"
                             onClick={() => handleDeleteStudent(s.id, s.name)}
                             style={{ padding: "4px 8px", background: "rgba(229, 62, 62, 0.1)", color: "var(--danger)", border: "none" }}
                           >
@@ -1424,7 +1470,7 @@ export default function AdminDashboard() {
                   })
                 ) : (
                   <tr>
-                    <td colSpan={8} style={{ textAlign: "center", padding: "40px", color: "var(--text-secondary)" }}>
+                    <td colSpan={9} style={{ textAlign: "center", padding: "40px", color: "var(--text-secondary)" }}>
                       No students found matching filters.
                     </td>
                   </tr>
@@ -1531,6 +1577,7 @@ export default function AdminDashboard() {
                             className="btn-ghost"
                             onClick={() => generateReport(`Receipt for Invoice ${inv.id}`)}
                             title="Print Invoice"
+                            aria-label={`Print invoice ${inv.id}`}
                             style={{ padding: "4px 8px" }}
                           >
                             <Printer size={14} />
@@ -1632,6 +1679,8 @@ export default function AdminDashboard() {
                     <td style={{ textAlign: "right" }}>
                       <button
                         className="btn-ghost"
+                        aria-label={`Delete ${st.name}`}
+                        title="Delete staff member"
                         onClick={() => handleDeleteStaff(st.id, st.name)}
                         style={{ padding: "4px 8px", background: "rgba(229, 62, 62, 0.1)", color: "var(--danger)", border: "none" }}
                       >
@@ -1763,7 +1812,7 @@ export default function AdminDashboard() {
                           border: "none",
                           textAlign: "left",
                           cursor: "pointer",
-                          background: selectedReportStudentId === String(s.id) ? "var(--accent-teal)" : "rgba(255,255,255,0.4)",
+                          background: selectedReportStudentId === String(s.id) ? "var(--accent-teal-strong)" : "rgba(255,255,255,0.4)",
                           color: selectedReportStudentId === String(s.id) ? "white" : "var(--text-primary)",
                           fontWeight: selectedReportStudentId === String(s.id) ? 700 : 500,
                           fontSize: "0.85rem",
@@ -2119,7 +2168,7 @@ export default function AdminDashboard() {
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "16px" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>First Name</label>
-                  <input
+                  <input aria-label="First Name"
                     type="text"
                     className="glass-input"
                     placeholder="e.g. Ahmed"
@@ -2130,7 +2179,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Last Name</label>
-                  <input
+                  <input aria-label="Last Name"
                     type="text"
                     className="glass-input"
                     placeholder="e.g. Hassan"
@@ -2141,7 +2190,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Date of Birth</label>
-                  <input
+                  <input aria-label="Date of Birth"
                     type="date"
                     className="glass-input"
                     required
@@ -2152,7 +2201,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Gender</label>
-                  <select
+                  <select aria-label="Gender"
                     className="glass-input"
                     value={studentForm.gender}
                     onChange={e => setStudentForm({ ...studentForm, gender: e.target.value })}
@@ -2163,7 +2212,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Diagnosis</label>
-                  <select
+                  <select aria-label="Diagnosis"
                     className="glass-input"
                     value={studentForm.diagnosis}
                     onChange={e => setStudentForm({ ...studentForm, diagnosis: e.target.value })}
@@ -2175,7 +2224,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Contact No.</label>
-                  <input
+                  <input aria-label="Contact No."
                     type="text"
                     className="glass-input"
                     placeholder="03XX-XXXXXXX"
@@ -2185,12 +2234,12 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px", gridColumn: "span 2" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Assign Teacher</label>
-                  <select className="glass-input" value={studentForm.teacher} onChange={e => setStudentForm({ ...studentForm, teacher: e.target.value })}>
+                  <select aria-label="Assign Teacher" className="glass-input" value={studentForm.teacher} onChange={e => setStudentForm({ ...studentForm, teacher: e.target.value })}>
                     <option value="">No teacher assigned</option>
                     {teacherAccounts.map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}
                   </select>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Assign Therapist</label>
-                  <select
+                  <select aria-label="Assign Therapist"
                     className="glass-input"
                     value={studentForm.therapist}
                     onChange={e => setStudentForm({ ...studentForm, therapist: e.target.value })}
@@ -2279,7 +2328,7 @@ export default function AdminDashboard() {
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                         <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
                           <label style={{ fontSize: "0.7rem", fontWeight: 600 }}>Parent Full Name</label>
-                          <input
+                          <input aria-label="Parent Full Name"
                             type="text"
                             className="glass-input"
                             placeholder="e.g. Mr. Tariq Ahmed"
@@ -2290,7 +2339,7 @@ export default function AdminDashboard() {
                         </div>
                         <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
                           <label style={{ fontSize: "0.7rem", fontWeight: 600 }}>Parent Email</label>
-                          <input
+                          <input aria-label="Parent Email"
                             type="email"
                             className="glass-input"
                             placeholder="parent@example.com"
@@ -2341,7 +2390,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px", gridColumn: "span 2" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Medical Notes</label>
-                  <textarea
+                  <textarea aria-label="Medical Notes"
                     rows={2}
                     className="glass-input"
                     placeholder="Allergies, emergency protocol, physical details, etc."
@@ -2378,7 +2427,7 @@ export default function AdminDashboard() {
               <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "16px" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Full Name</label>
-                  <input
+                  <input aria-label="Full Name"
                     type="text"
                     className="glass-input"
                     placeholder="e.g. Sara Raza"
@@ -2389,19 +2438,20 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Role Type</label>
-                  <select
+                  <select aria-label="Role Type"
                     className="glass-input"
                     value={staffForm.role}
-                    onChange={e => setStaffForm({ ...staffForm, role: e.target.value as "Teacher" | "Therapist" | "Admin" })}
+                    onChange={e => setStaffForm({ ...staffForm, role: e.target.value as "Teacher" | "Therapist" | "Admin" | "Caregiver" })}
                   >
                     <option value="Teacher">Teacher</option>
                     <option value="Therapist">Therapist</option>
                     <option value="Admin">Admin</option>
+                    <option value="Caregiver">Caregiver (family or home carer)</option>
                   </select>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Specialty / Job Title</label>
-                  <input
+                  <input aria-label="Specialty / Job Title"
                     type="text"
                     className="glass-input"
                     placeholder="e.g. Speech Therapist / Special Educator"
@@ -2412,7 +2462,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Email Address</label>
-                  <input
+                  <input aria-label="Email Address"
                     type="email"
                     className="glass-input"
                     placeholder="name@sc360.pk"
@@ -2440,7 +2490,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Status</label>
-                  <select
+                  <select aria-label="Status"
                     className="glass-input"
                     value={staffForm.status}
                     onChange={e => setStaffForm({ ...staffForm, status: e.target.value as "Active" | "Inactive" })}
@@ -2478,7 +2528,7 @@ export default function AdminDashboard() {
               <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "16px" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Select Student</label>
-                  <select
+                  <select aria-label="Select Student"
                     className="glass-input"
                     required
                     value={invoiceForm.studentId}
@@ -2492,7 +2542,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Billing Month</label>
-                  <select
+                  <select aria-label="Billing Month"
                     className="glass-input"
                     value={invoiceForm.month}
                     onChange={e => setInvoiceForm({ ...invoiceForm, month: e.target.value })}
@@ -2504,7 +2554,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Amount (₨)</label>
-                  <input
+                  <input aria-label="Amount (₨)"
                     type="number"
                     className="glass-input"
                     placeholder="15000"
@@ -2515,7 +2565,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Due Date</label>
-                  <input
+                  <input aria-label="Due Date"
                     type="date"
                     className="glass-input"
                     value={invoiceForm.dueDate}
@@ -2524,7 +2574,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Additional Notes</label>
-                  <textarea
+                  <textarea aria-label="Additional Notes"
                     rows={2}
                     className="glass-input"
                     placeholder="e.g. Includes therapy surcharges"
@@ -2561,7 +2611,7 @@ export default function AdminDashboard() {
               <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "16px" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Program</label>
-                  <select
+                  <select aria-label="Program"
                     className="glass-input"
                     value={feeConfig.program}
                     onChange={e => setFeeConfig({ ...feeConfig, program: e.target.value })}
@@ -2573,7 +2623,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Monthly Tuition Fee (₨)</label>
-                  <input
+                  <input aria-label="Monthly Tuition Fee (₨)"
                     type="number"
                     className="glass-input"
                     value={feeConfig.monthlyFee}
@@ -2582,7 +2632,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>One-time Admission Fee (₨)</label>
-                  <input
+                  <input aria-label="One-time Admission Fee (₨)"
                     type="number"
                     className="glass-input"
                     value={feeConfig.admissionFee}
@@ -2591,7 +2641,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Therapy Surcharge (₨)</label>
-                  <input
+                  <input aria-label="Therapy Surcharge (₨)"
                     type="number"
                     className="glass-input"
                     value={feeConfig.therapySurcharge}
@@ -2600,7 +2650,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Late Fee Penalty (%)</label>
-                  <input
+                  <input aria-label="Late Fee Penalty (%)"
                     type="number"
                     className="glass-input"
                     value={feeConfig.lateFeePercent}
@@ -2609,7 +2659,7 @@ export default function AdminDashboard() {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Due Day of the Month</label>
-                  <input
+                  <input aria-label="Due Day of the Month"
                     type="number"
                     className="glass-input"
                     min={1}

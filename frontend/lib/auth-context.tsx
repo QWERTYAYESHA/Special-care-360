@@ -12,12 +12,11 @@ import {
   User,
   onAuthStateChanged,
   signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
   signOut,
   GoogleAuthProvider,
   signInWithPopup,
 } from "firebase/auth";
-import { doc, getDoc, setDoc, serverTimestamp, onSnapshot } from "firebase/firestore";
+import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "./firebase";
 import { UserProfile } from "@/types";
 
@@ -26,18 +25,9 @@ interface AuthContextType {
   profile: UserProfile | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<UserProfile>;
-  loginWithGoogle: (role: string) => Promise<UserProfile>;
-  register: (data: RegisterData) => Promise<void>;
+  loginWithGoogle: () => Promise<UserProfile>;
   logout: () => Promise<void>;
   getIdToken: () => Promise<string | null>;
-}
-
-interface RegisterData {
-  name: string;
-  email: string;
-  password: string;
-  role: string;
-  centerId: string;
 }
 
 export const DEFAULT_CENTER_ID = "center-001";
@@ -57,6 +47,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       stopProfile = undefined;
       setUser(firebaseUser);
       if (firebaseUser) {
+        // Stay loading until the profile arrives: otherwise the dashboard guard
+        // sees "signed in, no profile" for a moment and bounces a page refresh
+        // or deep link back to the login screen.
+        setLoading(true);
         stopProfile = onSnapshot(doc(db, "users", firebaseUser.uid), snap => {
           const profile = snap.exists() ? { ...snap.data(), uid: firebaseUser.uid } as UserProfile : null;
           setProfile(profile);
@@ -65,8 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }, () => { setProfile(null); setLoading(false); });
       } else {
         setProfile(null);
+        setLoading(false);
       }
-      setLoading(false);
     });
     return () => { stopProfile?.(); unsubscribe(); };
   }, []);
@@ -113,28 +107,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   };
 
-  // ── Register ───────────────────────────────────────────────────────────────
-  const register = async (data: RegisterData): Promise<void> => {
-    const cred = await createUserWithEmailAndPassword(auth, data.email, data.password);
-    const profileData: UserProfile = {
-      uid:      cred.user.uid,
-      name:     data.name,
-      email:    data.email,
-      role:     data.role as UserProfile["role"],
-      centerId: data.centerId,
-      // See loginWithGoogle: self-registration is always pending approval.
-      status:   "pending",
-    };
-    await setDoc(doc(db, "users", cred.user.uid), {
-      ...profileData,
-      createdAt: serverTimestamp(),
-    });
-    setProfile(profileData);
-  };
+  // Accounts are created by an admin (POST /api/admin/users); there is no sign-up here.
 
   // ── Logout ─────────────────────────────────────────────────────────────────
   const logout = async (): Promise<void> => {
     resetAuditActor();
+    // Stop device alerts for this user on this (possibly shared) device. Best
+    // effort and time-boxed: signing out must never wait on the network.
+    await Promise.race([
+      import("./push").then(m => m.disablePush()).catch(() => undefined),
+      new Promise(resolve => setTimeout(resolve, 3000)),
+    ]);
     await signOut(auth);
     setUser(null);
     setProfile(null);
@@ -149,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, login, loginWithGoogle, register, logout, getIdToken }}>
+    <AuthContext.Provider value={{ user, profile, loading, login, loginWithGoogle, logout, getIdToken }}>
       {children}
     </AuthContext.Provider>
   );

@@ -7,7 +7,7 @@ import toast from "react-hot-toast";
 import { sendPasswordResetEmail } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 
-import { Users, GraduationCap, Brain, Shield, Lock, Eye, EyeOff, HeartHandshake, Hourglass } from "lucide-react";
+import { Users, GraduationCap, Brain, Shield, Lock, Eye, EyeOff, HeartHandshake, Hourglass, KeyRound, ArrowLeft, MailCheck } from "lucide-react";
 
 const ROLES = [
   { id: "parent",    label: "Parent Login",    icon: Users, desc: "View your child's progress" },
@@ -29,6 +29,10 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [resetSending, setResetSending] = useState(false);
+  // Forgot-password panel: its own email field, prefilled from the login form.
+  const [showReset, setShowReset] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetSent, setResetSent] = useState(false);
 
   // Redirect if already logged in AND approved
   useEffect(() => {
@@ -123,10 +127,17 @@ export default function LoginPage() {
     }
   };
 
-  const handlePasswordReset = async () => {
-    const target = email.trim();
+  const openReset = () => {
+    setResetEmail(email);
+    setResetSent(false);
+    setShowReset(true);
+  };
+
+  const handlePasswordReset = async (event?: React.FormEvent) => {
+    event?.preventDefault();
+    const target = resetEmail.trim();
     if (!target) {
-      toast.error("Enter your email above, then select Forgot password.");
+      toast.error("Enter the email address you sign in with.");
       return;
     }
     setResetSending(true);
@@ -148,6 +159,7 @@ export default function LoginPage() {
     } finally {
       setResetSending(false);
     }
+    setResetSent(true);
     toast.success("If an account exists for that email, a password reset link has been sent.");
   };
 
@@ -158,7 +170,12 @@ export default function LoginPage() {
     }
     setLoading(true);
     try {
-      const resolvedProfile = await loginWithGoogle(selectedRole);
+      const resolvedProfile = await loginWithGoogle();
+      if (resolvedProfile.role !== selectedRole) {
+        await logout();
+        toast.error(`This account is not a ${selectedRole} account. Please select the correct role.`);
+        return;
+      }
       toast.success("Welcome!");
       router.push(`/dashboard/${resolvedProfile.role}`);
     } catch (err: unknown) {
@@ -261,8 +278,69 @@ export default function LoginPage() {
                 ))}
               </div>
 
-              {/* Slide-in login form */}
-              {selectedRole && (
+              {showReset ? (
+                <form
+                  onSubmit={handlePasswordReset}
+                  className="animate-slide-down"
+                  aria-labelledby="reset-title"
+                  style={{ display: "flex", flexDirection: "column", gap: "12px" }}
+                >
+                  <div id="reset-title" style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700, color: "var(--primary-dark)", fontSize: "1rem" }}>
+                    <KeyRound size={18} /> Reset your password
+                  </div>
+                  {resetSent ? (
+                    <div role="status" style={{ display: "flex", gap: "10px", padding: "12px 14px", borderRadius: "10px", background: "rgba(123,196,196,0.1)", border: "1px solid rgba(123,196,196,0.3)", fontSize: "0.85rem", color: "var(--text-secondary)", lineHeight: 1.5 }}>
+                      <MailCheck size={20} style={{ flexShrink: 0, color: "var(--accent-teal)" }} />
+                      <span>
+                        If an account exists for <strong>{resetEmail.trim()}</strong>, we have sent a link to reset the password.
+                        Check your inbox and spam folder. The link expires after a short time.
+                      </span>
+                    </div>
+                  ) : (
+                    <>
+                      <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--text-secondary)", lineHeight: 1.5 }}>
+                        Enter the email address you sign in with and we will send you a link to choose a new password.
+                      </p>
+                      <div>
+                        <label htmlFor="reset-email" style={{ display: "block", fontSize: "0.82rem", fontWeight: 600, color: "var(--text-secondary)", marginBottom: "5px" }}>
+                          Email
+                        </label>
+                        <input
+                          id="reset-email"
+                          type="email"
+                          className="glass-input"
+                          value={resetEmail}
+                          onChange={(e) => setResetEmail(e.target.value)}
+                          placeholder="you@example.com"
+                          autoComplete="email"
+                          required
+                          autoFocus
+                        />
+                      </div>
+                      <button type="submit" className="btn-primary" disabled={resetSending} style={{ width: "100%", padding: "14px" }}>
+                        {resetSending ? "Sending reset link…" : "Send reset link"}
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowReset(false)}
+                    style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px", border: "none", background: "transparent", color: "var(--accent-teal)", fontSize: "0.85rem", fontWeight: 600, cursor: "pointer", padding: "6px" }}
+                  >
+                    <ArrowLeft size={16} /> Back to sign in
+                  </button>
+                </form>
+              ) : !selectedRole ? (
+                <div style={{ textAlign: "center" }}>
+                  <button
+                    type="button"
+                    onClick={openReset}
+                    style={{ display: "inline-flex", alignItems: "center", gap: "6px", border: "none", background: "transparent", color: "var(--accent-teal)", fontSize: "0.85rem", fontWeight: 600, cursor: "pointer", padding: "6px" }}
+                  >
+                    <KeyRound size={15} /> Forgot password?
+                  </button>
+                </div>
+              ) : (
                 <form
                   onSubmit={handleLogin}
                   className="animate-slide-down"
@@ -335,11 +413,10 @@ export default function LoginPage() {
                     <div style={{ textAlign: "right", marginTop: 6 }}>
                       <button
                         type="button"
-                        onClick={handlePasswordReset}
-                        disabled={resetSending}
+                        onClick={openReset}
                         style={{ border: "none", background: "transparent", color: "var(--accent-teal)", fontSize: "0.8rem", fontWeight: 600, cursor: "pointer", padding: 0 }}
                       >
-                        {resetSending ? "Sending reset link…" : "Forgot password?"}
+                        Forgot password?
                       </button>
                     </div>
                   </div>

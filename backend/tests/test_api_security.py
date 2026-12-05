@@ -1,17 +1,19 @@
 import asyncio
 import copy
+import json
 import unittest
 from unittest.mock import patch, AsyncMock
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from routers import auth, students, daily_care, abc_tracker, panic, ai_insights, teletherapy, regression
+from routers import auth, students, daily_care, abc_tracker, panic, ai_insights, teletherapy, regression, accounts
+import rate_limit
 import middleware.auth_middleware as authentication
 try:
     from tests.fake_store import Store, transactional
 except ImportError:
     from fake_store import Store, transactional
 
-ROUTERS = [auth, students, daily_care, abc_tracker, panic, ai_insights, teletherapy, regression]
+ROUTERS = [auth, students, daily_care, abc_tracker, panic, ai_insights, teletherapy, regression, accounts]
 
 
 class APISecurityTests(unittest.TestCase):
@@ -27,6 +29,7 @@ class APISecurityTests(unittest.TestCase):
         for uid, role in [('a1', 'admin'), ('p1', 'parent'), ('p2', 'parent'), ('t1', 'teacher'), ('t2', 'teacher'), ('h1', 'therapist'), ('h2', 'therapist')]:
             self.db.data[f'users/{uid}'] = {'uid': uid, 'role': role, 'status': 'approved', 'centerId': 'c1'}
         self.uid = 'a1'
+        rate_limit.reset()
         self.stack = []
         for target in [authentication, *ROUTERS]:
             self.stack.append(patch.object(target, 'get_db', return_value=self.db))
@@ -48,10 +51,11 @@ class APISecurityTests(unittest.TestCase):
             'DailyCareSubmit': {'studentId': 's1', 'date': '2026-10-06', 'meals': {}, 'hygiene': {}, 'moodTimeline': [], 'physicalActivity': 'Low', 'submittedBy': 'a1'},
             'ABCIncidentCreate': {'studentId': 's1', 'centerId': 'c1', 'loggedBy': 'a1', 'timestamp': '2026-10-06T10:00:00Z', 'antecedent': {}, 'behavior': {}, 'consequence': {}, 'severity': 1, 'durationMinutes': 1, 'location': 'Test'},
             'PanicAlertCreate': {'studentId': 's1', 'centerId': 'c1', 'reportedBy': {'uid': 'a1'}, 'emergencyType': 'Test', 'location': 'Test'},
-            'PanicAlertResolve': {'resolvedBy': 'a1'}, 'NextGoalRequest': {'achieved_goal': {}},
+            'PanicAlertResolve': {'resolvedBy': 'a1'}, 'NextGoalRequest': {'goalId': 'g1'},
+            'AccountCreate': {'name': 'New', 'email': 'new@example.invalid', 'password': 'long-enough-1', 'role': 'teacher'},
             'Observation': {'studentId':'s1','goalId':'g1','centerId':'c1','requestId':'test','observedStatus':'Achieved'}}
         for route in self.app.routes:
-            if not hasattr(route, 'dependant') or route.path in ['/api/auth/register', '/api/auth/profile']:
+            if not hasattr(route, 'dependant'):
                 continue
             path = route.path.replace('{student_id}', 's1').replace('{date}', '2026-10-06').replace('{alert_id}', 'alert').replace('{uid}', 'p1')
             path += '?sessionId=session' if path.endswith('/token') else ''
@@ -104,7 +108,7 @@ class APISecurityTests(unittest.TestCase):
             for path in ['/api/students/s1', '/api/students/s1/medical', '/api/students/s1/careplan']:
                 self.assertEqual(self.client.put(path, headers=self.headers, json={}).status_code, 403, path)
             for path in ['/ai-insights/iep/s1', '/ai-insights/iep/s1/next-goal']:
-                body = {'achieved_goal': {}} if path.endswith('next-goal') else None
+                body = {'goalId': 'g1'} if path.endswith('next-goal') else None
                 self.assertEqual(self.client.post(path, headers=self.headers, json=body).status_code, 403)
 
     def test_care_abc_and_panic_creation_enforce_target_and_stamp_real_actor(self):
@@ -166,11 +170,11 @@ class APISecurityTests(unittest.TestCase):
         self.assertIn(path + '/medicalProfile/main', self.db.data)
         self.assertIn(path + '/carePlan/main', self.db.data)
 
-    def test_profile_endpoint_cannot_forge_identity_or_overwrite_account(self):
-        self.assertEqual(self.client.post('/api/auth/profile', json={'uid': 'p1', 'role': 'admin'}, headers=self.headers).status_code, 409)
-        self.db.data.pop('users/a1')
-        self.assertEqual(self.client.post('/api/auth/profile', json={'uid': 'p1', 'role': 'admin', 'centerId': 'c1'}, headers=self.headers).status_code, 403)
-        self.assertNotIn('users/a1', self.db.data)
+    def test_self_registration_endpoints_are_gone(self):
+        for path in ['/api/auth/register', '/api/auth/profile']:
+            response = self.client.post(path, json={'uid': 'p1', 'role': 'admin', 'centerId': 'c1'}, headers=self.headers)
+            self.assertIn(response.status_code, (404, 405), path)
+        self.assertEqual(self.db.data['users/p1']['role'], 'parent')
 
     def test_offboarding_revokes_profile_and_identity_and_denies_other_center(self):
         with patch('firebase_admin.auth.update_user') as disable, patch('firebase_admin.auth.revoke_refresh_tokens') as revoke:
@@ -195,7 +199,12 @@ class APISecurityTests(unittest.TestCase):
     def test_cohere_only_configuration_generates_and_persists_no_secret(self):
         self.uid = 'h1'
         self.db.data['students/s1']['diagnosis'] = 'Test needs'
-        with patch.dict('os.environ', {'COHERE_API_KEY': 'synthetic-key'}, clear=True), patch.object(ai_insights, 'request_cohere', new_callable=AsyncMock, return_value={'text': '{"summary":"Test plan", "goals": []}'}) as provider:
+        goal = {'goalArea': 'Social', 'title': 'Take turns in a group game', 'targetTimeframe': '3 Months',
+                'measurementMethod': '- Observation', 'rationale': '- Recorded need',
+                'milestones': [{'description': 'Step 1', 'targetDate': 'Month 1'}, {'description': 'Step 2', 'targetDate': 'Month 2'}]}
+        reply = {'text': json.dumps({'summary': 'Test plan', 'goals': [goal]})}
+        with patch.dict('os.environ', {'COHERE_API_KEY': 'synthetic-key'}, clear=True), patch.object(ai_insights, 'request_cohere', new_callable=AsyncMock, return_value=reply) as provider:
             response = self.client.post('/ai-insights/iep/s1', headers=self.headers)
             self.assertEqual(response.status_code, 200, response.text)
             provider.assert_awaited_once()
+            self.assertNotIn('synthetic-key', json.dumps(self.db.data, default=str))

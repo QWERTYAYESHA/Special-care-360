@@ -57,8 +57,6 @@ export const panicApi = {
 };
 
 export const authApi = {
-  register:      (data: Record<string, unknown>) => api.post("/api/auth/register", data),
-  createProfile: (data: Record<string, unknown>) => api.post("/api/auth/profile", data),
   getMe:         () => api.get("/api/auth/me"),
 };
 
