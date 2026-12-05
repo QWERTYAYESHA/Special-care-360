@@ -125,3 +125,14 @@ EMU-QA-35,Emulator Wrapper,EP,safety-emulator.test.cjs wrapper runs backend test
 EMU-PY-01,Panic Delivery (Emulator),EP,4 concurrent threads call dispatch_alert on same Firestore doc (fresh/cleared emulator),All return delivered; exactly 2 notifications written,Passed in all 3 isolated runs (run1/2/3); note task-897 dirty contention hit 409 once,Pass,Emulator
 EMU-PY-02,Medication Monitor (Emulator),EP,4 concurrent threads call _commit_missed_dose on same dose doc (fresh/cleared emulator),"Exactly 1 returns True, 2 notifications, alertSent=True",Passed in all 3 isolated runs (run1/2/3); note task-897 dirty contention hit 409 once,Pass,Emulator
 EMU-PY-03,Regression Alerts (Emulator),EP,2 concurrent failed observations + duplicate requestId retry on unique UUID student,Escalates Monitoring->Regression Warning; single alert preserved,Passed across all runs,Pass,Emulator
+PY-089,Panic Retry Sweeper,error-path,"Transient 409 Aborted during dispatch; pending->retry; total commit failure stays pending","Retry sweeper recovers pending/retry after contention; exactly-once delivery, no duplicate notifications","Passed: pending->retry then delivered once after contention cleared",Pass,Mock
+PY-090,XSS/Email,security,"XSS payloads in text fields; MIME base64 HTML email","Server does not crash; HTML escaped in email","Escaped in MIME-decoded email HTML",Pass,Mock
+PY-091,Regression Alerts,security,"GET /api/regression/alerts?centerId={""$ne"": """"}","403 Forbidden; never return c2 data","HTTP 200 [] (expected 403; BUG-12)",Fail,Mock
+PY-092,Regression Alerts,security,"GET /api/regression/alerts?centerId='; DROP TABLE students;--","403 Forbidden; never return c2 data","HTTP 200 [] (expected 403; BUG-12)",Fail,Mock
+PY-093,Regression Alerts,security,"GET /api/regression/alerts?centerId=c1' OR '1'='1","403 Forbidden; never return c2 data","HTTP 200 [] (expected 403; BUG-12)",Fail,Mock
+PY-094,Regression Alerts,security,"GET /api/regression/alerts?centerId=../c1","403 Forbidden; never return c2 data","HTTP 200 [] (expected 403; BUG-12)",Fail,Mock
+PY-095,Regression Alerts,security,"Parent p1 in c1 requests GET /api/regression/alerts?centerId=c2","403 Forbidden; no cross-center data","HTTP 200 returned c2 alert ra_c2 (BUG-12)",Fail,Mock
+PY-096,Student Documents,security,"Malicious uploads: extension/MIME/traversal/polyglot documents","Reject unsafe uploads; no crash","Rejected/handled safely",Pass,Mock
+PY-097,Auth/IDOR,security,"Auth bypass and cross-family IDOR across students/documents/videos/payments/teletherapy/offboard","401/403 on all unauthorized access","All denied as expected",Pass,Mock
+PY-098,Payments (Safepay),security,"Webhook forgery, replay, wrong amount","Reject forged/replayed/wrong-amount callbacks","Rejected/flagged safely",Pass,Mock
+PY-099,Medical Audit,security,"GET/PUT /api/students/{id}/medical as approved therapist; inspect auditLogs","At least one auditLogs entry","0 auditLogs entries (BUG-13)",Fail,Mock
