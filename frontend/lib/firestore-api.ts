@@ -38,7 +38,7 @@ import {
 } from "firebase/firestore";
 import { initializeApp, deleteApp } from "firebase/app";
 import { getAuth, createUserWithEmailAndPassword, signOut } from "firebase/auth";
-import { auth, db } from "./firebase";
+import { auth, db, connectSecondaryEmulators } from "./firebase";
 import { firebaseConfig } from "./firebase-config";
 import { v4 as uuidv4 } from "uuid";
 import { confirmWithin } from "./workflow-state";
@@ -749,6 +749,7 @@ export const adminDb = {
     try {
       const secondaryAuth = getAuth(secondaryApp);
       const secondaryDb = getFirestore(secondaryApp);
+      connectSecondaryEmulators(secondaryAuth, secondaryDb);
 
       const cred = await createUserWithEmailAndPassword(secondaryAuth, email.trim(), password);
       const newUid = cred.user.uid;
@@ -792,6 +793,7 @@ export const adminDb = {
     try {
       const secondaryAuth = getAuth(secondaryApp);
       const secondaryDb = getFirestore(secondaryApp);
+      connectSecondaryEmulators(secondaryAuth, secondaryDb);
 
       const cred = await createUserWithEmailAndPassword(secondaryAuth, email.trim(), password);
       const newUid = cred.user.uid;
