@@ -1,0 +1,84 @@
+﻿%% Source: frontend/app/dashboard/*/page.tsx, frontend/lib/*.ts, backend/main.py, backend/routers/*.py, backend/medication_monitor.py, backend/appointment_reminders.py, backend/panic_delivery.py, firestore.rules, storage.rules, docs/SRS.md, README.md
+flowchart TB
+    subgraph Users["Users / Roles"]
+        A[Admin]
+        T[Teacher]
+        TH[Therapist]
+        P[Parent]
+        CG[Caregiver]
+    end
+
+    subgraph Frontend["Frontend (Next.js App Router)"]
+        Pages["Dashboard pages: students, daily-care, abc-tracker, iep-builder, therapy-timeline, teletherapy, home-plan, messages, documents, fees, admin, panic"]
+        Libs["lib: firestore-api.ts, medication-api.ts, messaging-api.ts, documents-api.ts, payments-api.ts, teletherapy-api.ts, therapy-timeline-api.ts, api.ts, auth-context, audit, firebase"]
+    end
+
+    subgraph Backend["FastAPI backend (backend/main.py + routers)"]
+        RAuth[auth.py - legacy/profile/offboard]
+        RStudents[students.py - legacy REST]
+        RDaily[daily_care.py]
+        RABC[abc_tracker.py]
+        RPanic[panic.py]
+        RAI[ai_insights.py]
+        RTel[teletherapy.py token mint]
+        RReg[regression.py]
+        RTherapy[therapy_sessions.py / therapy_timeline.py]
+        RVid[progress_videos.py]
+        RDocs[documents.py]
+        RPay[payments.py]
+        Loops["Background loops (lifespan): medication_monitor, appointment_reminders, panic_delivery outbox/email, progress video retention purge"]
+    end
+
+    subgraph External["External services / data stores"]
+        Firestore[(Cloud Firestore\nrules-enforced)]
+        Auth[Firebase Auth]
+        Storage[(Firebase Storage\nprivate, storage.rules deny-all)]
+        Jitsi[Jitsi / 8x8 JaaS]
+        Safepay[Safepay Hosted Checkout/Webhook]
+        AI[Cohere + Gemini\n(ai_insights, video transcript/summary)]
+        SMTP[SMTP email]
+    end
+
+    A --> Pages
+    T --> Pages
+    TH --> Pages
+    P --> Pages
+    CG --> Pages
+
+    Pages --> Libs
+    Libs -->|direct reads/writes + onSnapshot| Firestore
+    Libs -->|sign-in/token| Auth
+    Libs -->|Bearer API calls via api.ts/fetch| RAuth
+    Libs -->|/api/panic/alert fan-out| RPanic
+    Libs -->|/api/payments/*| RPay
+    Libs -->|/api/documents/*| RDocs
+    Libs -->|/api/teletherapy/token| RTel
+    Libs -->|therapy/AI endpoints (as used)| RAI
+
+    RAuth --> Firestore
+    RStudents --> Firestore
+    RDaily --> Firestore
+    RABC --> Firestore
+    RPanic --> Firestore
+    RAI --> Firestore
+    RReg --> Firestore
+    RTherapy --> Firestore
+    RTel --> Firestore
+    RVid --> Firestore
+    RDocs --> Firestore
+    RPay --> Firestore
+
+    RPanic --> Loops
+    Loops --> Firestore
+    Loops --> SMTP
+    RVid --> Storage
+    RDocs --> Storage
+    RVid --> AI
+    RAI --> AI
+    RTel --> Jitsi
+    RPay -->|checkout/verify/webhook| Safepay
+
+    Firestore -. governed by .-> Rules[firestore.rules]
+    Storage -. governed by .-> SRules[storage.rules deny browser access]
+
+    %% Unverified / note: frontend api.ts defines wrappers for students/daily_care/abc/therapy_timeline but TEST_PROGRESS reports them unused by active UI; backend still exposes them.

@@ -1,0 +1,113 @@
+﻿%% Source: firestore.rules, frontend/components/layout/Sidebar.tsx, frontend/lib/firestore-api.ts, frontend/lib/medication-api.ts, frontend/lib/messaging-api.ts, frontend/lib/teletherapy-api.ts, frontend/lib/therapy-timeline-api.ts, frontend/lib/documents-api.ts, frontend/lib/payments-api.ts, docs/SRS.md
+flowchart LR
+    Admin([Admin])
+    Teacher([Teacher])
+    Therapist([Therapist])
+    Parent([Parent])
+    Caregiver([Caregiver])
+
+    subgraph Auth_Admin["Auth and Admin (FR-1.x, FR-10.x)"]
+        UC_Login([Login with role and approved profile])
+        UC_Approve([Approve/create/offboard users])
+        UC_Assign([Link teacher/therapists/caregivers to student])
+        UC_Audit([Review/export audit log])
+    end
+
+    subgraph StudentCare["Student Care (FR-2.x, FR-3.x, FR-4.x, FR-5.x)"]
+        UC_Profile([View student profile and care plan])
+        UC_Medical([Update medical profile])
+        UC_Journal([Submit daily care journal])
+        UC_Digest([Read daily digest])
+        UC_Meds([Record medication dose])
+        UC_ABC([Log/review ABC incidents])
+        UC_AI([Request AI ABC/IEP insights])
+        UC_IEP([Draft/finalize IEP and goals])
+        UC_Obs([Record mastery observation])
+        UC_Regression([Review/resolve regression alert])
+    end
+
+    subgraph SafetyTherapy["Safety, Therapy, Communication, Billing (FR-6.x..FR-9.x)"]
+        UC_Panic([Raise panic alert])
+        UC_ResolvePanic([Acknowledge/resolve panic alert])
+        UC_Tele([Schedule/conduct teletherapy])
+        UC_Timeline([Schedule/manage therapy timeline])
+        UC_Home([Assign/review home plan])
+        UC_LogHome([Log home activity practice])
+        UC_Msg([Send/read care-team messages])
+        UC_Docs([Upload/download/delete documents])
+        UC_Report([Generate progress report])
+        UC_Fees([Manage invoices and payments])
+        UC_Pay([Pay by bank transfer / Safepay])
+    end
+
+    Admin --> UC_Login
+    Teacher --> UC_Login
+    Therapist --> UC_Login
+    Parent --> UC_Login
+    Caregiver --> UC_Login
+
+    Admin --> UC_Approve
+    Admin --> UC_Assign
+    Admin --> UC_Audit
+    Admin --> UC_Profile
+    Admin --> UC_Medical
+    Admin --> UC_ABC
+    Admin --> UC_IEP
+    Admin --> UC_Obs
+    Admin --> UC_Regression
+    Admin --> UC_Panic
+    Admin --> UC_ResolvePanic
+    Admin --> UC_Tele
+    Admin --> UC_Timeline
+    Admin --> UC_Home
+    Admin --> UC_Msg
+    Admin --> UC_Docs
+    Admin --> UC_Report
+    Admin --> UC_Fees
+
+    Teacher --> UC_Profile
+    Teacher --> UC_Journal
+    Teacher --> UC_Meds
+    Teacher --> UC_ABC
+    Teacher --> UC_Obs
+    Teacher --> UC_Panic
+    Teacher --> UC_Timeline
+    Teacher --> UC_Msg
+    Teacher --> UC_Docs
+    Teacher --> UC_Report
+
+    Therapist --> UC_Profile
+    Therapist --> UC_Medical
+    Therapist --> UC_ABC
+    Therapist --> UC_AI
+    Therapist --> UC_IEP
+    Therapist --> UC_Obs
+    Therapist --> UC_Regression
+    Therapist --> UC_Panic
+    Therapist --> UC_Tele
+    Therapist --> UC_Timeline
+    Therapist --> UC_Home
+    Therapist --> UC_Msg
+    Therapist --> UC_Docs
+    Therapist --> UC_Report
+
+    Parent --> UC_Profile
+    Parent --> UC_Digest
+    Parent --> UC_ABC
+    Parent --> UC_Home
+    Parent --> UC_LogHome
+    Parent --> UC_Tele
+    Parent --> UC_Msg
+    Parent --> UC_Docs
+    Parent --> UC_Report
+    Parent --> UC_Pay
+
+    %% Caregiver is read-only for child data plus messaging (rules + sidebar)
+    Caregiver --> UC_Profile
+    Caregiver --> UC_Digest
+    Caregiver --> UC_Msg
+    Caregiver --> UC_Docs
+
+    %% Notes from source:
+    %% - firestore.rules: caregiver can read visible child records and create careMessages/homePlanMessages/selected notifications; no clinical writes.
+    %% - Sidebar: caregiver sees Students, Daily Care, ABC Tracker, Messages, Documents & Reports only.

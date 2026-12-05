@@ -1,0 +1,354 @@
+﻿erDiagram
+    %% Source: firestore.rules, frontend/lib/firestore-api.ts, frontend/lib/medication-api.ts, frontend/lib/messaging-api.ts, frontend/lib/teletherapy-api.ts, frontend/lib/therapy-timeline-api.ts, frontend/lib/documents-api.ts, backend/routers/progress_videos.py, backend/routers/payments.py, docs/SRS.md
+
+    USERS {
+        string uid PK "document id = auth uid"
+        string name
+        string email
+        string role "admin|teacher|therapist|parent|caregiver"
+        string centerId FK
+        string status "pending|approved|disabled"
+        string photoUrl "optional"
+    }
+
+    CENTERS {
+        string centerId PK
+        string name
+        map feeConfig "optional (adminDb.saveFeeConfig)"
+    }
+
+    STUDENTS {
+        string id PK
+        string name
+        string dob
+        string diagnosis
+        string centerId FK
+        string parentId FK "guardian uid"
+        string teacherId FK
+        string[] therapistIds FK
+        string[] caregiverIds FK "max 3, optional"
+        string enrollmentDate
+        string iepStatus
+        string photoUrl
+        timestamp archivedAt "optional archive marker"
+    }
+
+    MEDICAL_PROFILE {
+        string docId PK "main (subcollection)"
+        string[] allergies
+        map seizureHistory
+        map[] medications
+        map emergencyContact
+        string bloodType
+        string specialPhysicalNeeds
+    }
+
+    CARE_PLAN {
+        string docId PK "main (subcollection)"
+        map[] goals
+        map[] achievedGoals
+        int version "optimistic concurrency"
+        map draftIep "optional"
+        map pendingAiGoal "optional"
+        string activeIepId
+        string iepStatus
+    }
+
+    IEP_RECORDS {
+        string id PK "subcollection doc"
+        string studentId FK
+        string centerId FK
+        int version
+        string status "finalized"
+        map[] goals
+        string summary
+        bool generatedByAi
+        string authorUid
+    }
+
+    MEDICATION_ADMINISTRATIONS {
+        string doseId PK "deterministic id (subcollection)"
+        string studentId FK
+        string centerId FK
+        string parentId FK
+        string medicationId
+        string date
+        string scheduledTime
+        string status "administered|not_administered|missed"
+        string administeredBy
+        bool alertSent
+    }
+
+    DAILY_CARE_JOURNALS {
+        string id PK "date_studentId"
+        string studentId FK
+        string centerId FK
+        string parentId FK
+        string date
+        map meals
+        map hygiene
+        map[] moodTimeline
+        string submittedBy
+    }
+
+    ABC_INCIDENTS {
+        string id PK
+        string studentId FK
+        string centerId FK
+        string parentId FK
+        string loggedBy FK
+        string timestamp
+        map antecedent
+        map behavior
+        map consequence
+        int severity
+        string location
+        string[] sensoryFactors
+    }
+
+    PANIC_ALERTS {
+        string id PK
+        string studentId FK
+        string centerId FK
+        string parentId FK
+        map reportedBy "uid,name"
+        string emergencyType
+        string description
+        string location
+        string status "active|resolved"
+        string deliveryStatus "pending/delivered/retry..."
+        string resolvedBy
+    }
+
+    NOTIFICATIONS {
+        string id PK
+        string recipientId FK "user uid"
+        string senderId FK
+        string type
+        string title
+        string message
+        string studentId FK "optional"
+        string centerId FK
+        string parentId FK
+        bool read
+    }
+
+    INVOICES {
+        string id PK
+        string studentId FK
+        string studentName
+        string centerId FK
+        string parentId FK
+        number amount
+        string status "pending|overdue|paid"
+        map transferSubmission "optional bank transfer"
+        string paymentId
+    }
+
+    PAYMENTS {
+        string id PK
+        string invoiceId FK
+        string studentId FK
+        string centerId FK
+        string parentId FK
+        number amount
+        string method
+        string gatewayReference "optional (Safepay)"
+        string date
+    }
+
+    TELETHERAPY_SESSIONS {
+        string id PK
+        string studentId FK
+        string centerId FK
+        string parentId FK
+        string therapistId FK
+        string title
+        string scheduledAt
+        int durationMinutes
+        string status "scheduled|completed|cancelled"
+        string roomName
+        string googleMeetUrl "optional"
+    }
+
+    THERAPY_SESSIONS {
+        string sessionId PK "timeline session"
+        string studentId FK
+        string centerId FK
+        string parentId FK
+        string therapistId FK
+        string createdBy FK
+        string date
+        string startTime
+        string endTime
+        string status
+    }
+
+    HOME_PLAN_ACTIVITIES {
+        string id PK
+        string studentId FK
+        string centerId FK
+        string parentId FK
+        string title
+        string instructions
+        int targetPerWeek
+        string assignedBy FK
+        bool active
+    }
+
+    HOME_PLAN_LOGS {
+        string id PK
+        string activityId FK
+        string studentId FK
+        string centerId FK
+        string parentId FK
+        string date "yyyy-mm-dd"
+        bool completed
+        string note
+    }
+
+    HOME_PLAN_MESSAGES {
+        string id PK
+        string activityId FK
+        string studentId FK
+        string centerId FK
+        string parentId FK
+        string senderId FK
+        string senderRole
+        string text
+    }
+
+    CARE_MESSAGES {
+        string id PK
+        string studentId FK
+        string centerId FK
+        string parentId FK
+        string senderId FK
+        string senderRole
+        string text
+        timestamp createdAt
+    }
+
+    STUDENT_DOCUMENTS {
+        string id PK
+        string studentId FK
+        string centerId FK
+        string parentId FK
+        string title
+        string category
+        string fileName
+        string contentType
+        int size
+        string uploadedBy FK
+    }
+
+    MILESTONE_OBSERVATIONS {
+        string id PK
+        string studentId FK
+        string centerId FK
+        string parentId FK
+        string goalId
+        string observedStatus
+        int masteryPercent "optional"
+        string observedBy
+    }
+
+    REGRESSION_ALERTS {
+        string id PK
+        string studentId FK
+        string centerId FK
+        string parentId FK
+        string goalId
+        string goalTitle
+        int previousProgress
+        int currentProgress
+        bool resolved
+        string resolvedBy
+    }
+
+    AUDIT_LOGS {
+        string id PK
+        string centerId FK
+        string actorUid FK
+        string actorRole
+        string action
+        string targetType
+        string targetId
+        string studentId FK "optional"
+        string summary
+        string source "web|api"
+        timestamp at
+    }
+
+    STAFF {
+        string id PK
+        string centerId FK
+        string uid FK "optional linked user"
+        string name
+        string role
+        string subRole
+        string status
+    }
+
+    ONLINE_PAYMENTS {
+        string tracker PK "server-only"
+        string invoiceId FK
+        string studentId FK
+        string parentId FK
+        string centerId FK
+        int amountPaisa
+        string status
+    }
+
+    APPOINTMENT_REMINDERS {
+        string id PK "server-only marker"
+        string sessionId
+        string window "1h|24h"
+    }
+
+    REGRESSION_STATE {
+        string id PK "server-only hash(studentId:goalId)"
+        string studentId
+        string goalId
+    }
+
+    VIDEO_CLIPS {
+        string id PK "unverified rules path"
+        string uploadedBy FK
+        string kind "progress|demonstration"
+        bool allowAi
+        string aiStatus
+        string storagePath "progress-videos/<id>.mp4"
+    }
+
+    CENTERS ||--o{ USERS : "centerId"
+    CENTERS ||--o{ STUDENTS : "centerId"
+    USERS ||--o{ STUDENTS : "parentId guardian"
+    USERS ||--o{ STUDENTS : "teacherId assigned"
+    USERS ||--o{ STUDENTS : "therapistIds[] assigned"
+    USERS ||--o{ STUDENTS : "caregiverIds[] linked"
+    STUDENTS ||--|| MEDICAL_PROFILE : "subcollection medicalProfile/main"
+    STUDENTS ||--|| CARE_PLAN : "subcollection carePlan/main"
+    STUDENTS ||--o{ IEP_RECORDS : "subcollection iepRecords"
+    STUDENTS ||--o{ MEDICATION_ADMINISTRATIONS : "subcollection medicationAdministrations"
+    STUDENTS ||--o{ DAILY_CARE_JOURNALS : "studentId"
+    STUDENTS ||--o{ ABC_INCIDENTS : "studentId"
+    STUDENTS ||--o{ PANIC_ALERTS : "studentId"
+    STUDENTS ||--o{ INVOICES : "studentId"
+    STUDENTS ||--o{ PAYMENTS : "studentId"
+    STUDENTS ||--o{ TELETHERAPY_SESSIONS : "studentId"
+    STUDENTS ||--o{ THERAPY_SESSIONS : "studentId"
+    STUDENTS ||--o{ HOME_PLAN_ACTIVITIES : "studentId"
+    STUDENTS ||--o{ CARE_MESSAGES : "studentId"
+    STUDENTS ||--o{ STUDENT_DOCUMENTS : "studentId"
+    STUDENTS ||--o{ MILESTONE_OBSERVATIONS : "studentId"
+    STUDENTS ||--o{ REGRESSION_ALERTS : "studentId"
+    HOME_PLAN_ACTIVITIES ||--o{ HOME_PLAN_LOGS : "activityId"
+    HOME_PLAN_ACTIVITIES ||--o{ HOME_PLAN_MESSAGES : "activityId"
+    HOME_PLAN_ACTIVITIES ||--o{ VIDEO_CLIPS : "videoActivities/<activityId>/clips (unverified)"
+    INVOICES ||--o{ PAYMENTS : "invoiceId"
+    INVOICES ||--o{ ONLINE_PAYMENTS : "invoiceId (server-only)"
+    USERS ||--o{ NOTIFICATIONS : "recipientId"
+    USERS ||--o{ AUDIT_LOGS : "actorUid"
+    CENTERS ||--o{ STAFF : "centerId"
+    CENTERS ||--o{ AUDIT_LOGS : "centerId"
