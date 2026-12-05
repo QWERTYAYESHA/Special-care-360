@@ -312,7 +312,17 @@ def get_db():
             _mock_db = MockFirestoreClient()
         return _mock_db
 
-    return firestore.client(app=_app)
+    return firestore.client(app=_app, database_id=database_id())
+
+
+def database_id() -> str:
+    """The Firestore database the API uses: FIRESTORE_DATABASE, or "(default)".
+
+    The live data is in the named database `care360-doha` (me-central1, Doha);
+    `(default)` in nam5 is the pre-migration copy. Must match the frontend's
+    NEXT_PUBLIC_FIRESTORE_DATABASE, or the API and the app read different data.
+    """
+    return os.getenv("FIRESTORE_DATABASE", "").strip() or "(default)"
 
 def verify_token(token: str) -> dict:
     """Verify Firebase ID token and return decoded claims (with mock support)"""
