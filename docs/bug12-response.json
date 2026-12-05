@@ -1,0 +1,34 @@
+{
+  "bug": "BUG-12",
+  "description": "Parent from center-001 requested regression alerts for center-002 via backend /api/regression/alerts",
+  "request": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8014/api/regression/alerts?centerId=center-002&unresolvedOnly=true",
+    "actorEmail": "parent@e2e.test",
+    "actorLocalId": "Bwos9bUShnsZvt8WMhc6extHRJkK",
+    "actorCenterExpected": "center-001",
+    "requestedCenterId": "center-002"
+  },
+  "response": {
+    "status": 200,
+    "ok": true,
+    "bodyText": "[{\"studentId\":\"s2\",\"currentMastery\":60,\"goalName\":\"Private goal (centre two)\",\"previousMastery\":85,\"createdAt\":\"2026-12-05T18:19:47.909000+00:00\",\"status\":\"unresolved\",\"parentId\":\"Eq1brQ5wpyDPirnm5fgZiKlWD1F4\",\"studentName\":\"E2E Student Two\",\"centerId\":\"center-002\",\"id\":\"alert-c2\"}]",
+    "bodyJson": [
+      {
+        "studentId": "s2",
+        "currentMastery": 60,
+        "goalName": "Private goal (centre two)",
+        "previousMastery": 85,
+        "createdAt": "2026-12-05T18:19:47.909000+00:00",
+        "status": "unresolved",
+        "parentId": "Eq1brQ5wpyDPirnm5fgZiKlWD1F4",
+        "studentName": "E2E Student Two",
+        "centerId": "center-002",
+        "id": "alert-c2"
+      }
+    ]
+  },
+  "interpretation": {
+    "note": "BUG-12 is open when this returns 200 with center-002 alert data for a center-001 parent. A 401 may indicate the backend cannot verify emulator tokens (see file header). A 403/empty authorized result would be the expected secure behavior."
+  }
+}

@@ -554,7 +554,57 @@ Date recorded: 2026-12-06 (this session). Execution status: **not run by agent**
 - **Status:** Open.
 
 ### Stage 4 timing run
-- `e2e/tests/dashboard-timing.spec.ts`: **Not Executed** (agent did not run). No `docs/dashboard_timing.csv` produced/verified by agent in this session.
+- `e2e/tests/dashboard-timing.spec.ts`: **User-reported PASS (5/5 tests)**. Agent did not run the command and did not observe terminal output; results recorded from user report and from `docs/dashboard_timing.csv` present in workspace.
+- Prior user-reported attempts (before fix): **2 runs hung** after printing 5 admin cold runs and warm run 1, then user stopped them. Likely cause (source-verified): `frontend/lib/firebase.ts:13-18` uses `getAuth(app)` with no `setPersistence(...)` override; Firebase Auth web defaults to local IndexedDB persistence. The previous warm-run cleanup cleared cookies/localStorage/sessionStorage but not IndexedDB, so session restored after warm run 1 and login form never appeared. Timing spec was rewritten to "login once + 5 warm reloads in same context" and given explicit 20s action/wait timeouts + append-per-row CSV.
+
+**Dashboard timing results (from `docs/dashboard_timing.csv`, local emulators + production build; informational only, NOT SRS pass/fail):**
+
+| Role | Cold n | Cold median (ms) | Cold p95 (ms) | Warm reload n | Warm reload median (ms) | Warm reload p95 (ms) | SRS 2-3s (info) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| admin | 5 | 758 | 862 | 5 | 380 | 439 | below target |
+| teacher | 5 | 1239 | 1347 | 5 | 590 | 707 | below target |
+| therapist | 5 | 1255 | 1362 | 5 | 564 | 718 | below target |
+| parent | 5 | 1316 | 1390 | 5 | 582 | 700 | below target |
+| caregiver | 5 | 1349 | 1411 | 5 | 551 | 703 | below target |
+
+Notes: metric is client-observed UI timing (`login_submit_to_landmark_ms` for cold; `reload_to_landmark_ms` for warm reload). Environment label is local emulators + production build. SRS 2–3s is an informational comparison only; this does not constitute production/SRS performance certification.
+
+---
+
+## Stage 4b — BUG-12 E2E probe (not executed)
+
+Date recorded: 2026-12-06 (this session). Execution status: **Not Executed**.
+
+### (a) Source check — does UI call `GET /api/regression/alerts`?
+
+**Yes (source-confirmed).** The frontend calls `GET /api/regression/alerts` from `frontend/lib/firestore-api.ts`:
+- `frontend/lib/firestore-api.ts:1402` — `regressionDb.listUnresolved(...)`: `api.get(\`/api/regression/alerts?centerId=${centerId}&unresolvedOnly=true\`)` (fallback path when Firestore rules/index block direct read)
+- `frontend/lib/firestore-api.ts:1448` — `regressionDb.listForStudent(...)`: `api.get(\`/api/regression/alerts?studentId=${studentId}&centerId=${centerId}\`)` (fallback path)
+
+UI call sites using `regressionDb` (which contains those API calls): `frontend/components/students/RegressionAlertsBanner.tsx` (imports/uses `regressionDb.listUnresolved/listForStudent/resolve`), `frontend/app/dashboard/students/page.tsx` (renders `RegressionAlertsBanner`), `frontend/app/dashboard/iep-builder/page.tsx` (imports/uses `regressionDb` + renders `RegressionAlertsBanner`), `frontend/components/students/TherapyTimelineTab.tsx` (imports/uses `regressionDb`).
+
+### (b) Test artifact
+
+- `e2e/tests/bug12.spec.ts` (created, not executed): signs in seeded parent `parent@e2e.test` (center-001) via Firebase Auth emulator REST (`http://127.0.0.1:9099`), then calls backend directly (`http://127.0.0.1:8014`) as `GET /api/regression/alerts?centerId=center-002&unresolvedOnly=true` with that Bearer token. It logs and attaches the **real HTTP status code and response body** to `e2e/screenshots/bug12-response.json` / Playwright attachment. It does not mock the backend.
+
+### Backend emulator-token verification check (source-inspected; running backend NOT inspected)
+
+I did **not** inspect the running backend process (no shell commands). Source inspection indicates:
+
+- `backend/middleware/auth_middleware.py` verifies tokens via `verify_token()` and then loads the user profile from Firestore `users/{uid}`; it requires approved profile with matching center/role.
+- `backend/firebase_admin_init.py`:
+  - **Placeholder/mock mode** (`ALLOW_LOCAL_MOCK=true` and no `serviceAccountKey.json`): decodes JWT without signature (`jwt.decode(..., verify_signature=False)`) but reads user profiles from local `mock_db.json` via `MockFirestoreClient` (not the Firestore emulator). This means an emulator-issued token for `parent@e2e.test` would **not** find the seeded emulator user profile in `mock_db.json` and would likely fail with **403 "An approved account profile is required"** (or token decode issues) — i.e. it cannot properly validate this emulator-seeded scenario.
+  - **Real Firebase Admin mode** (service account/credentials initialized): uses `firebase_auth.verify_id_token(token, check_revoked=True)`. Emulator-issued ID tokens will generally be rejected unless the Admin SDK is configured for emulator use (`FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`, matching project). Firestore profile lookup also needs `FIRESTORE_EMULATOR_HOST=127.0.0.1:8087` (and matching project such as `GCLOUD_PROJECT=demo-special-care-360`) to see seeded `users/*` / `regressionAlerts/*` in the emulator.
+
+**What is needed before running `bug12.spec.ts` (no source changes):** run the backend against the same Firebase emulators as the seed, with emulator env vars set (example):
+
+- `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`
+- `FIRESTORE_EMULATOR_HOST=127.0.0.1:8087`
+- `GCLOUD_PROJECT=demo-special-care-360`
+
+Also ensure the backend is not in placeholder-mock mode for this probe (placeholder mode reads local `mock_db.json`, not emulator data). The exact startup/credential arrangement depends on your local environment; I did not change source and did not verify runtime.
+
+If the test returns **401 Invalid or revoked token**, that is evidence the running backend cannot verify emulator tokens under its current env/config (not evidence that BUG-12 is fixed). The test still reports the real status/body.
 
 
 
@@ -573,3 +623,10 @@ On local emulators with a production build and synthetic data (1 student), all m
 
 An earlier version of the timing script hung on warm runs and was corrected before this run.
 Raw data: docs/dashboard_timing.csv
+
+## Stage 4a: BUG-12 confirmed by direct API call (Critical, Open)
+Run manually on local emulators with synthetic data. A parent of center-001 (parent@e2e.test) called GET /api/regression/alerts?centerId=center-002&unresolvedOnly=true on the backend (port 8014) and received HTTP 200 with the alert of a center-002 student (id alert-c2). Expected: access denied.
+The UI references this endpoint as a fallback call (frontend/lib/firestore-api.ts); the leak was NOT reproduced through the UI.
+The Playwright probe shows "1 passed" because it only records the response; the security result is a failure.
+A Node assertion (UV_HANDLE_CLOSING) was printed after the probe wrote its output.
+Evidence: docs/bug12-response.json
