@@ -558,3 +558,18 @@ Date recorded: 2026-12-06 (this session). Execution status: **not run by agent**
 
 
 
+
+## Stage 4a: Dashboard load timing (run manually, 5/5 tests passed)
+
+| Role | Cold median (ms) | Cold p95 (ms) | Warm reload median (ms) | Warm reload p95 (ms) |
+|---|---|---|---|---|
+| Admin | 758 | 862 | 380 | 439 |
+| Teacher | 1239 | 1347 | 590 | 707 |
+| Therapist | 1255 | 1362 | 564 | 718 |
+| Parent | 1316 | 1390 | 582 | 700 |
+| Caregiver | 1349 | 1411 | 551 | 703 |
+
+On local emulators with a production build and synthetic data (1 student), all measured loads were within the SRS 2-3 s target (maximum 1411 ms). n=5 per role and condition, so p95 equals the slowest run. Cold = login submit to dashboard landmark visible in a new browser context (not a pure page load). Warm = dashboard reload after login. Not tested on a real network, production Firebase or large data sets.
+
+An earlier version of the timing script hung on warm runs and was corrected before this run.
+Raw data: docs/dashboard_timing.csv
