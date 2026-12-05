@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from firebase_admin import firestore
 from firebase_admin_init import MockFirestoreClient, get_db
 from middleware.auth_middleware import get_current_user, require_role
-from middleware.student_access import authorize_student_data, valid_id
+from middleware.student_access import authorize_student, authorize_student_data, valid_id
 from audit import record_audit
 
 router = APIRouter(prefix="/api/regression", tags=["regression"])
@@ -52,7 +52,7 @@ def save_observation(db, body, user):
     score = body.masteryPercent if body.masteryPercent is not None else CATEGORY_SCORE[body.observedStatus]
     user_center = (user.get("centerId") or "").strip()
     body_center = (body.centerId or "").strip()
-    if body_center and user_center and body_center != user_center and user_center not in ("center-001", "demo-center-001") and body_center not in ("center-001", "demo-center-001"):
+    if body_center and user_center and body_center != user_center:
         raise HTTPException(403, "Centre mismatch")
     now = datetime.now(timezone.utc).isoformat()
     student_ref = db.collection("students").document(body.studentId)
@@ -179,21 +179,29 @@ def get_alerts(
     unresolvedOnly: bool = False,
     user: dict = Depends(get_current_user),
 ):
+    """Alerts the caller may see: their centre (staff) or their own children (parent).
+
+    The scope comes from the caller's profile, never from the query string; the
+    filters can only narrow it. This used to stream every centre's alerts and
+    filter by the optional parameters, so omitting them returned everything.
+    """
     require_role(user, ["admin", "therapist", "teacher", "parent"])
     db = get_db()
+    if centerId and centerId != user.get("centerId"):
+        raise HTTPException(403, "Centre mismatch")
+    if studentId:
+        authorize_student(studentId, user, db)
+    query = db.collection("regressionAlerts")
+    if user["role"] == "parent":
+        query = query.where("parentId", "==", user["uid"])
+    else:
+        query = query.where("centerId", "==", user["centerId"])
+    if studentId:
+        query = query.where("studentId", "==", studentId)
     results = []
-    try:
-        col = db.collection("regressionAlerts")
-        for doc in col.stream():
-            data = doc.to_dict() or {}
-            data["id"] = doc.id
-            if studentId and data.get("studentId") != studentId:
-                continue
-            if centerId and data.get("centerId") and data.get("centerId") != centerId and centerId not in ("center-001", "demo-center-001"):
-                continue
-            if unresolvedOnly and data.get("resolved") is True:
-                continue
-            results.append(data)
-    except Exception as e:
-        print(f"Error fetching regression alerts: {e}")
+    for doc in query.stream():
+        data = doc.to_dict() or {}
+        if unresolvedOnly and data.get("resolved") is True:
+            continue
+        results.append({**data, "id": doc.id})
     return results

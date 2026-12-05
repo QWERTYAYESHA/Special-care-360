@@ -98,3 +98,46 @@ class MasteryPercentTests(RegressionTests):
         with self.assertRaises(HTTPException) as caught:
             self.save('missing', goalId='nope')
         self.assertEqual(caught.exception.status_code, 404)
+
+
+class AlertListScopeTests(unittest.TestCase):
+    """GET /api/regression/alerts returns only what the caller may see, whatever the query string says."""
+
+    def setUp(self):
+        from fastapi import FastAPI
+        from fastapi.testclient import TestClient
+        from middleware.auth_middleware import get_current_user
+        from routers import regression
+        self.db = Store({
+            'students/s1': dict(centerId='c1', parentId='p1', teacherId='t1', therapistIds=[]),
+            'students/s2': dict(centerId='c1', parentId='p2', teacherId='t1', therapistIds=[]),
+            'students/s9': dict(centerId='c2', parentId='p9', teacherId='t9', therapistIds=[]),
+            'regressionAlerts/a1': dict(studentId='s1', centerId='c1', parentId='p1', resolved=False),
+            'regressionAlerts/a2': dict(studentId='s2', centerId='c1', parentId='p2', resolved=True),
+            'regressionAlerts/a9': dict(studentId='s9', centerId='c2', parentId='p9', resolved=False),
+        })
+        self.patch = patch.object(regression, 'get_db', return_value=self.db)
+        self.patch.start()
+        self.addCleanup(self.patch.stop)
+        app = FastAPI()
+        app.include_router(regression.router)
+        self.user = {}
+        app.dependency_overrides[get_current_user] = lambda: self.user
+        self.client = TestClient(app)
+
+    def ids(self, url, **user):
+        self.user = dict(status='approved', centerId='c1', **user)
+        response = self.client.get(url)
+        return response.status_code, sorted(a['id'] for a in response.json()) if response.status_code == 200 else None
+
+    def test_staff_see_their_centre_only_even_with_no_filters(self):
+        self.assertEqual(self.ids('/api/regression/alerts', uid='a1', role='admin'), (200, ['a1', 'a2']))
+        self.assertEqual(self.ids('/api/regression/alerts?unresolvedOnly=true', uid='a1', role='admin'), (200, ['a1']))
+
+    def test_parent_sees_only_their_own_child(self):
+        self.assertEqual(self.ids('/api/regression/alerts', uid='p1', role='parent'), (200, ['a1']))
+        self.assertEqual(self.ids('/api/regression/alerts?studentId=s2', uid='p1', role='parent')[0], 403)
+
+    def test_other_centre_cannot_be_requested(self):
+        self.assertEqual(self.ids('/api/regression/alerts?centerId=c2', uid='a1', role='admin')[0], 403)
+        self.assertEqual(self.ids('/api/regression/alerts?studentId=s9', uid='a1', role='admin')[0], 403)
