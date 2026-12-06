@@ -14,6 +14,8 @@
 
 **Evidence rule:** This report uses only numbers and outcomes found in the source files listed above. Where a number is missing, it is recorded as **not measured**. Bugs are marked **Open** unless a source file explicitly shows them fixed.
 
+**Baseline note:** All test results and bug statuses in this report refer to the repository state at commit `dd5c936` (tag `before-fixes` plus the BUG-12 fix `8491adc`). Later upstream commits (e.g. `7bfccf1` "Scope regression alerts to the caller's centre or family", account creation API, audit of record views, rate limiting, security headers, WCAG fixes) are claimed to address some listed findings; they were **NOT re-tested** in this report. BUG-12 was also fixed independently upstream.
+
 ## 1. Executive Summary
 
 - **Backend automated tests (Stage 2/3 reconciliation, real run recorded):** `python -m pytest -q` (mock mode) = **191 tests collected; 178 passed, 10 failed, 3 skipped** (12.85s). The 10 failures map to recorded defects (BUG-08, BUG-09, BUG-10, BUG-11, BUG-12, BUG-13). The 3 skips are emulator-dependent tests (`test_safety_emulator.py` [2] + `test_regression_emulator.py` [1]) when `FIRESTORE_EMULATOR_HOST` is unset.
@@ -281,6 +283,7 @@ Notes: Fix scope is `GET /api/regression/alerts` only. Not fixed: the demo/defau
 
 ## 10. Limitations (What Was NOT Tested)
 
+- **Baseline / re-test scope:** All test results and bug statuses refer to the repository state at commit `dd5c936` (tag `before-fixes` plus the BUG-12 fix `8491adc`). Later upstream commits (e.g. `7bfccf1` "Scope regression alerts to the caller's centre or family", account creation API, audit of record views, rate limiting, security headers, WCAG fixes) are claimed to address some listed findings; they were NOT re-tested in this report. BUG-12 was also fixed independently upstream.
 - **Real Firebase/production:** No real Firebase project used. No production Firestore/Auth/Storage/Safepay/SMTP/Gemini/Cohere/Jitsi configuration validated.
 - **External integrations (live):** Gemini/Cohere live API calls not run (mocked only). SMTP real delivery not tested. Safepay live checkout/webhook not tested. Jitsi/JaaS live meeting join/token validation not tested.
 - **Load/performance:** 1,000 concurrent users not tested. Load test limited to 20 and 50 concurrent clients (10.02s/10.09s) on single-worker uvicorn + FakeStore; no AI/SMTP/Safepay/FFmpeg/real Firestore contention. Production uptime not measured.
