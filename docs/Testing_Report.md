@@ -1,0 +1,316 @@
+# Special Care 360 — Testing Report
+
+## Cover
+
+| Field | Details |
+|---|---|
+| Project | Special Care 360 |
+| Document | Testing Report (QA / V&V evidence summary) |
+| Team | Amna Sajjad (22F-3347), Aqsa Ijaz (22F-3615), Ayesha Liaqat (22F-3400) |
+| Supervisor | Mr. Mughees Ismail |
+| Institution | FAST-NUCES Chiniot-Faisalabad |
+| Report date | 2026-12-06 (assembled from repository evidence available in this workspace) |
+| Source evidence (only) | `docs/TEST_PROGRESS.md`, `docs/traceability_matrix.md`, `docs/integration_matrix.md`, `docs/test_cases_backend.csv`, `docs/dashboard_timing.csv`, `docs/panic_latency.csv`, `docs/a11y_responsive.csv` (plus source-file references recorded inside those documents) |
+
+**Evidence rule:** This report uses only numbers and outcomes found in the source files listed above. Where a number is missing, it is recorded as **not measured**. Bugs are marked **Open** unless a source file explicitly shows them fixed.
+
+## 1. Executive Summary
+
+- **Backend automated tests (Stage 2/3 reconciliation, real run recorded):** `python -m pytest -q` (mock mode) = **191 tests collected; 178 passed, 10 failed, 3 skipped** (12.85s). The 10 failures map to recorded defects (BUG-08, BUG-09, BUG-10, BUG-11, BUG-12, BUG-13). The 3 skips are emulator-dependent tests (`test_safety_emulator.py` [2] + `test_regression_emulator.py` [1]) when `FIRESTORE_EMULATOR_HOST` is unset.
+- **Stage 2 pytest suite:** 88 tests collected: **84 passed, 4 failed** (14.31s / 10.71s recorded runs). **Stage 3 pytest suite:** 11 tests collected: **5 passed, 6 failed**.
+- **Emulator QA suite (Stage 2):** 35 Node tests: **35 passed, 0 failed** (43.48s total), including 5 rules-matrix, 14 rules, 14 workflows, 2 safety-emulator wrappers (covering 3 Python emulator tests).
+- **Backend CSV evidence (`docs/test_cases_backend.csv`):** 137 rows total; **127 Pass, 10 Fail, 0 Not Executed**; modes **99 Mock, 38 Emulator**.
+- **E2E/UI (Stage 4, user-reported / artifact-recorded):** Login 5/5 passed (user-reported, second run). Dashboard timing captured for 5 roles x 5 cold + 5 warm runs (50 timing rows). Panic latency 10/10 runs passed (SRS 5s informational comparison; max 1993 ms). ABC Tracker e2e 1/1 passed (22.3 s, manual run). Medication e2e 1/1 passed (21.5 s, manual run). Daily Care journal e2e **not passed / blocked by BUG-21** (form never loaded). BUG-12 E2E probe **Not Executed**.
+- **Security/performance audits (Stage 3):** `pip-audit` found 3 known vulnerabilities in 2 packages; `npm audit --omit=dev` found 5 High (17 total including dev). Lighthouse (mobile throttled, home): Performance 83, Accessibility 100, Best Practices 100, SEO 100; LCP 3.9 s (above 2-3 s target). Backend load test (not 1,000 users): 20 concurrent / 10.02s = 6,233 requests, 622.3 RPS, 0 errors; 50 concurrent / 10.09s = 5,127 requests, 508.2 RPS, 0 errors.
+- **Accessibility/responsive sweep (`docs/a11y_responsive.csv`):** 135 checks recorded (5 roles x pages-per-role x 3 widths: 375/768/1440). Findings recorded; the test was designed not to fail on findings. Axe WCAG 2.1 A/AA tags used (per source). Violations observed include `select-name` (critical), `label` (critical), `color-contrast` (serious); horizontal overflow (`overflow=true`) observed on multiple pages/widths (see Section 10).
+- **Open defects:** BUG-01 through BUG-21 are recorded as **Open** in source files (no source file shows a fix). Highest-severity open items: BUG-12 (Critical, cross-centre regression-alert IDOR) and BUG-21 (High, Daily Care journal cannot open for a missing-journal day).
+
+## 2. Scope and Methodology
+
+### Scope
+- **In scope (evidence present):** Backend API/unit/integration/regression tests (mock mode), Firestore/Storage emulator rules + workflow + safety tests, static/code-quality audits, dependency/security scans, local performance probes (backend latency/load, emulator query latency, frontend build/bundle/Lighthouse), Playwright e2e artifacts/results recorded in `TEST_PROGRESS.md` (login, dashboard timing, panic latency, ABC, medication, BUG-12 probe, failure-scenario spec authored), responsive+a11y sweep CSV, integration matrix, traceability matrix.
+- **Out of scope / not executed:** Real Firebase project, real external services (Gemini/Cohere live calls, SMTP delivery, Safepay live checkout/webhook, Jitsi/JaaS live meeting), production deployment/network testing, 1,000-concurrent-user load, full authenticated Lighthouse flows, Playwright runs not recorded as executed.
+
+### Methodology
+- **Evidence-first:** Real command outputs and observed results were recorded in `docs/TEST_PROGRESS.md`; this report summarizes those records.
+- **Environment separation:** Mock mode (`ALLOW_LOCAL_MOCK=true`, FakeStore/mocks) vs real Firebase Emulators (Firestore/Auth/Storage) vs local frontend+emulators production-build e2e. Each result is labeled with its mode.
+- **Defect handling:** Defects logged as BUG-xx with severity/status in `TEST_PROGRESS.md`; no source fixes applied as part of QA evidence collection (per AGENTS rules).
+- **No fabrication rule:** Unrun items marked **Not Executed** / **not measured**. User-reported runs are explicitly labeled as user-reported and not agent-verified where applicable.
+- **Test design techniques (from CSV/method):** API functional tests, boundary/EP, RBAC/IDOR/security negative tests, rules matrix, workflow integration, concurrency/idempotency checks, mocked provider failure handling, e2e UI observation, responsive viewport checks, and axe WCAG 2.1 A/AA scan.
+
+## 3. Test Environment
+
+| Item | Value (from evidence) |
+|---|---|
+| OS | Windows 11 (`10.0.26200-SP0`) |
+| CPU | Intel64 Family 6 Model 142 Stepping 12, 8 logical CPUs |
+| RAM | not measured (GetPhysicallyInstalledSystemMemory unavailable/0 via sandboxed ctypes) |
+| Python | 3.14.4 |
+| Node.js | v24.14.1 |
+| Frontend stack (package.json) | Next.js 16.4.6, React 19.2.4, TypeScript ^5 |
+| Frontend installed (observed) | `frontend/node_modules/next` 16.2.4 (stale local node_modules noted) |
+| Backend stack | FastAPI + Firebase Admin (`backend/requirements.txt`, `backend/main.py`) |
+| Firebase emulators (Stage 2) | Firestore `127.0.0.1:8087`, Storage `127.0.0.1:9199` (`firebase.test.json`, `firebase-tools@13.35.1` in scratch), PyCharm OpenJDK 25.0.4 |
+| Firebase emulators (Stage 4 e2e) | Local emulators (Auth/Firestore used; seeded synthetic data). Exact ports used by e2e: Auth `127.0.0.1:9099`, Firestore `127.0.0.1:8087` (per e2e seed/tests). |
+| Frontend e2e base URL | `http://127.0.0.1:3000` (Playwright config) |
+| Backend local probe | `127.0.0.1:8014` (Stage 1b / BUG-12 probe context), `127.0.0.1:8017` (Stage 3 latency/load) |
+| Browser automation | Playwright (`@playwright/test` in `e2e/package.json`), Chromium project |
+| Data policy | Synthetic data only; Firebase emulators/mock mode only; no real Firebase project; no secrets printed |
+| Network/external services | Real external services not used/verified (Gemini/Cohere/SMTP/Safepay/Jitsi live calls not measured) |
+
+## 4. Test Strategy
+
+| Layer | Strategy | Evidence |
+|---|---|---|
+| Static/quality gates | TypeScript typecheck, ESLint, frontend build attempts (Turbopack/webpack), commit-message check, dependency audits, lint/complexity scans | `npm run typecheck` passed; `npm run lint` passed with 22 warnings; build failed in sandbox (Turbopack root inference + webpack sandbox EPERM) — build issues recorded; `pip-audit` and `npm audit` executed; flake8/pylint/radon/vulture recorded |
+| Backend API/logic (mock) | Pytest/unittest suites against FastAPI routes, middleware, auth, RBAC, validation, scheduling, payments, file handling, AI fallback logic using FakeStore/mocks | 191 collected; 178 pass/10 fail/3 skip (`pytest -q`); 88 Stage 2 tests; 11 Stage 3 tests |
+| Rules/security (emulator) | Firestore/Storage rules matrix and workflow tests in real Firebase emulators; append-only/role/center constraints | 35 Node tests passed (5 rules-matrix + 14 rules + 14 workflows + 2 safety wrappers) |
+| Concurrency/safety (emulator) | Panic delivery and regression emulator tests; idempotency/lock-contention checks | 3 Python emulator tests passed in isolation runs; panic retry/delivery evidence recorded |
+| E2E/UI (local emulators) | Playwright role-login, dashboard timing, panic latency, ABC, medication, failure-scenario specs (some executed, some authored only) | Login 5/5 user-reported; timing 5/5 user-reported; panic 10/10 manual run; ABC 1/1; medication 1/1; BUG-12 probe not executed; failure-scenarios authored only |
+| Accessibility/responsive | Playwright + axe WCAG 2.1 A/AA scan at 375/768/1440 for each role's sidebar pages; overflow check; screenshots/CSV | `docs/a11y_responsive.csv` (135 rows) |
+| Performance | Backend endpoint latency, concurrent HTTP load, Firestore emulator query latency, frontend bundle/HTTP shell timing, Lighthouse mobile | Stage 3 measurements recorded; Lighthouse/latency/load values present |
+| Traceability | Map README modules and SRS FRs to implementation status and real test IDs/files; identify gaps | `docs/traceability_matrix.md` |
+
+## 5. Results by Stage (Real Counts)
+
+### Stage 1 — Baseline Verification (2026-12-04/05 evidence window)
+
+| Check | Result |
+|---|---|
+| Backend CI suite (`backend/tests`, `ALLOW_LOCAL_MOCK=true`) | **92 discovered: 89 Passed, 0 Failed, 3 Skipped** (6.129s) |
+| Automated unit suite (`automated_unit_testing/backend_unit_tests`) | **69 Passed, 0 Failed** (0.078s) |
+| Frontend TypeScript (`npm run typecheck`) | **Passed (exit 0)** |
+| Frontend ESLint (`npm run lint`) | **Passed with 22 warnings, 0 errors** |
+| Frontend build (default Turbopack) | **FAILED (exit 1)** — Turbopack root inference / access denied issue (BUG-02 context) |
+| Frontend build (`npx next build --webpack`) | **Compiled & typechecked, FAILED at prerender (exit 1)** — sandbox `EPERM` during static page generation |
+| Commit attribution check | **Passed (exit 0)** (6 commits checked) |
+| QA emulator suite (`qa/`) | **NOT RUN (Blocked)** locally in Stage 1 (missing qa/node_modules, Java, Firebase CLI) |
+| Manual QA workbooks (`special_care_360_testing/`) | **35 cases total: 13 Pass, 22 Not Executed** (inspection only) |
+
+### Stage 1b — Boot/Config/Claims Audit
+
+| Check | Result |
+|---|---|
+| Backend boot (`ALLOW_LOCAL_MOCK=true`) | **Started cleanly** in placeholder/mock mode |
+| `GET /health` | **200** `{"status":"healthy"}` |
+| `GET /` | **200** app status payload |
+| Secrets/config scan | No service account/private keys in working tree history as real leaked prod secrets beyond documented local gitignored `.env` findings; local gitignored `backend/.env` contained API keys (masked in report). `gitleaks`/`trufflehog` not installed. |
+| AI model/provider verification | `gemini-3.8-flash` valid (Google); `command-r-08-2024` valid (Cohere). Code/doc mismatches recorded (BUG-07, BUG-04). |
+| SRS claims audit | HIPAA/AES/TLS/uptime/1000-users/2-3s claims marked unsupported/unmeasured as formal compliance/perf certification in evidence. |
+
+### Stage 2 — API/Rules/Emulator Testing
+
+| Suite | Mode | Result |
+|---|---|---|
+| Stage 2 Pytest (`backend/tests/test_pytest_*.py`, 4 files) | Mock (`ALLOW_LOCAL_MOCK=true`, FakeStore/mocks) | **88 collected: 84 Passed, 4 Failed** (14.31s / 10.71s recorded) |
+| Full pytest (`python -m pytest -q`) | Mock | **191 collected: 178 passed, 10 failed, 3 skipped** (12.85s) |
+| Existing unittest suite (untouched) | Mock | **92 discovered: 89 Passed, 0 Failed, 3 Skipped** (5.335s) |
+| Firestore+Storage rules/workflows/safety (`qa/`) | Real Firebase Emulators | **35 Node tests: 35 Passed, 0 Failed** (43.48s) |
+| Python emulator isolation reruns (`test_safety_emulator.py` + `test_regression_emulator.py`) | Real Firestore Emulator | **3/3 Passed** in fresh (8.616s), REST-cleared (6.278s), dirty (6.260s) runs |
+| Coverage (all files, same 88-test run) | Mock | **59%** (4,354 stmts, 1,771 missed) |
+| Coverage (runtime modules only) | Mock | **64%** (2,855 stmts, 1,021 missed) |
+| Backend CSV total | Mixed (per row) | **137 rows: 127 Pass, 10 Fail, 0 Not Executed; 99 Mock, 38 Emulator** |
+
+### Stage 3 — Security/Quality/Performance Audit
+
+| Check | Result |
+|---|---|
+| Stage 3 security pytest | **11 collected: 5 Passed, 6 Failed** (5.42s / 4.16s recorded) |
+| `pip-audit` | **3 known vulnerabilities in 2 packages** (`python-jose 3.5.0` PYSEC-2026-4298; `ecdsa 0.19.2` PYSEC-2026-1325) |
+| `npm audit --omit=dev` | **5 High** |
+| `npm audit` (all deps) | **17 total (1 Critical, 9 High, 7 Moderate)** |
+| flake8 | **216 warnings/errors** |
+| pylint | **9.18/10** |
+| radon/vulture | Avg CC C (19.96), worst F=75 (`ai_insights.generate_iep_goals`); 1 vulture finding |
+| Code quality score (evidence-based) | **6.5 / 10** (as recorded in TEST_PROGRESS) |
+| Backend latency (25 sequential calls each) | p50/p95: `/health` 0.99/1.37ms; `/api/students?centerId=c1` 1.69/2.48ms; `/api/students/s1/medical` 1.70/2.39ms; `POST /api/daily-care` 1.79/2.52ms; `/api/abc/patterns/s1` 1.45/1.98ms; `/api/regression/alerts?centerId=c1` 1.83/2.48ms; `/api/payments/config` 1.49/2.35ms |
+| Concurrent load (httpx + ThreadPoolExecutor, single-worker uvicorn, FakeStore) | **20 clients / 10.02s:** 6,233 requests, 622.3 RPS, 0 errors, p50 30.54ms, p95 36.29ms, p99 49.61ms, max 131.50ms. **50 clients / 10.09s:** 5,127 requests, 508.2 RPS, 0 errors, p50 74.87ms, p95 94.45ms, p99 130.92ms, max 190.67ms. |
+| 1,000 concurrent users | **Not tested** |
+| Firestore emulator query latency (synthetic 15-student dataset) | students by center p50 8.83/p95 11.51/max 106.33ms; journals by student p50 4.13/p95 5.00ms; ABC by student p50 4.11/p95 4.73ms; unresolved regression p50 7.95/p95 9.70ms; student+medical point get p50 7.98/p95 11.28ms |
+| Panic delivery latency (emulator) | Direct `dispatch_alert`: 33-89ms (n=5). 4-thread concurrent emulator test: 2,062-4,289ms. Both under 5000ms in local emulator; production not measured. |
+| Frontend bundle (Next build --webpack) | 55 static JS/CSS files, 2,425.8 KiB raw / 730.3 KiB gzipped; shared core chunk 471.5 KiB raw (142.3 KiB gzip) |
+| Lighthouse (http://127.0.0.1:3015/, headless mobile) | Performance **83**, Accessibility **100**, Best Practices **100**, SEO **100**; FCP 1.8s, LCP **3.9s**, TBT 240ms, CLS 0, SI 1.8s, TTI 4.1s |
+
+### Stage 4 — Playwright E2E / UI Evidence
+
+| Test / artifact | Execution | Result |
+|---|---|---|
+| `e2e/tests/login.spec.ts` (all 5 roles) | User-reported (agent did not run) | First run: 4 passed, 1 failed (admin strict-mode duplicate heading). Second run: **5 passed (19.8s)** after selector `.first()` (user-reported) |
+| `e2e/tests/dashboard-timing.spec.ts` | User-reported (agent did not run) | **5/5 tests passed** (user-reported); CSV present (`docs/dashboard_timing.csv`, 50 data rows) |
+| `e2e/tests/bug12.spec.ts` | **Not Executed** | Artifact created; requires backend running against same emulators with emulator env vars |
+| `e2e/tests/panic.spec.ts` | Manual run (recorded) | **10/10 runs passed**. click_to_receiver_visible_ms median 1253.5ms, p95 1993ms, max 1993ms (SRS 5000ms informational). Earlier attempts did not reach measurement. |
+| `e2e/tests/abc.spec.ts` | Manual run (recorded) | **1/1 passed (22.3s)** |
+| `e2e/tests/medication.spec.ts` | Manual run (recorded) | **1/1 passed (21.5s)** |
+| Daily Care journal e2e (`e2e/tests/journal.spec.ts`) | Manual run (recorded) | **Blocked/failing due to BUG-21** (journal form `#journal-notes` never appeared; missing-journal GET returned 403) |
+| `e2e/tests/responsive-a11y.spec.ts` | **Not Executed by agent** (CSV artifact exists) | 135 rows recorded in `docs/a11y_responsive.csv`; execution context not independently re-verified by agent in this turn |
+| `e2e/tests/failure-scenarios.spec.ts` | **Not Executed** | Authored only |
+
+## 6. Bug Ledger (BUG-01 to BUG-21)
+
+All bugs below are marked **Open** (no source file in the provided evidence shows a fix). Severities/statuses are taken from `docs/TEST_PROGRESS.md`.
+
+| Bug ID | Severity | Status | Module | Summary (evidence-based) |
+|---|---|---|---|---|
+| BUG-01 | High | Open | Authentication & User Provisioning | Caregiver accounts cannot be created anywhere in UI (no self-registration; admin/staff/parent flows do not create caregiver). |
+| BUG-02 | Medium (repo defect; env issues noted separately) | Open | Frontend Build / Config | `next build` Turbopack can infer wrong workspace root when parent lockfile exists; `next.config.ts` missing `turbopack.root`/`outputFileTracingRoot`; local node_modules also stale (16.2.4 vs 16.4.6). |
+| BUG-03 | Medium | Open | Documentation/Auth Rules/Manual QA | Contradictory auth rules: README/SRS/docs vs actual UI behavior; `@specialcare360.com` domain requirement not enforced in active code; manual test expectations outdated. |
+| BUG-04 | Medium | Open | Backend AI Insights / Progress Videos | Deprecated `google-generativeai` SDK used; split AI provider configuration (Gemini/Cohere/VIDEO_GEMINI_API_KEY). |
+| BUG-05 | Medium | Open | Automated Unit Tests (`automated_unit_testing`) | Auth/student-access tests do not exercise production logic faithfully (simulated store; patched `require_approved` bypassing centerId). |
+| BUG-06 | Low | Open | QA Documentation / Frontend Quality | 22/35 manual workbook cases Not Executed; UAT plan incomplete; 22 ESLint warnings. |
+| BUG-07 | Medium | Open | Backend AI Insights | Dead `GEMINI_API_KEY` gate in `/ai-insights/abc/{student_id}` (checks Gemini key but calls Cohere); `.env.example` misleading. |
+| BUG-08 | Low (re-rated; API-contract only) | Open | Backend Auth Router | `POST /api/auth/register` rejects `caregiver` role (`400 Invalid role`) though rules/model support 5 roles. No current frontend caller. |
+| BUG-09 | Low (re-rated; API-contract only) | Open | Backend Students Router | `GET /api/students` omits caregiver role (403) conflicting with `student_access`/rules. No current frontend caller. |
+| BUG-10 | Medium | Open | Backend Therapy Sessions Router | `PUT /api/therapy-sessions/{session_id}` accepts `durationMinutes=0` because falsy check reuses old duration. |
+| BUG-11 | Low | Open | Backend AI Insights | `POST /ai-insights/iep/{student_id}/next-goal` leaks raw exception detail in HTTP 500 on provider outage. |
+| BUG-12 | **Critical** | Open | Backend Regression Alerts | Cross-centre/cross-family IDOR in `GET /api/regression/alerts`: allows parent role, does not enforce user center scope properly, returns other-centre alert (center-002) for center-001 parent (HTTP 200 in direct API call evidence). |
+| BUG-13 | Medium | Open | Backend Students / Audit Trail | `GET/PUT /api/students/{student_id}/medical` write zero audit logs; frontend prefetch/audit dedupe nuances noted. |
+| BUG-14 | High | Open | Dependencies (`backend` + `frontend`) | `pip-audit`: 3 known vulns in 2 packages (`python-jose`, `ecdsa`, no fix). `npm audit --omit=dev`: 5 High; full audit 17 total (1 Critical, 9 High, 7 Moderate). |
+| BUG-15 | Medium | Open | Frontend Privacy/Storage | Regression alerts cached in unencrypted `localStorage` (`special_care_regression_alerts`), contradicting shared-device caution. |
+| BUG-16 | Medium | Open | API/Auth/Frontend Config | Missing rate limiting, missing CSP and clinical API `Cache-Control: no-store` (except documents), weak password validation (8-char only / schema allows non-empty). |
+| BUG-17 | Medium | Open | Backend Architecture / Frontend API wrappers | 31 dead backend REST endpoints, 6 unused `api.ts` exports, duplicated scheduling routers (`therapy_sessions.py` vs `therapy_timeline.py`). |
+| BUG-18 | Low | Open | Code Quality | High cyclomatic complexity (`F=75`), raw error detail leak in `therapy_timeline.py:85`, untranslated Roman Urdu UI string in admin page. |
+| BUG-19 | Medium | Open | Frontend Performance | Lighthouse mobile LCP 3.9s (TTI 4.1s) exceeds SRS 2-3s target (Performance score 83). |
+| BUG-20 | Low | Open | Frontend Layout/Admin Dashboard | Duplicate "Admin Panel" `<h1>` rendered (TopBar + admin page); caused Playwright strict-mode ambiguity. |
+| BUG-21 | **High** | Open | Daily Care / Firestore Rules / Frontend data access | Daily Care Journal cannot be opened for a day with no journal: missing `dailyCareJournals/{date}_{student}` read returned 403 for teacher while `students/s1` allowed; form never loads; create path not tested because form never loads. |
+
+**Parent issue (recorded):** Caregiver role end-to-end gaps are consolidated across BUG-01 (UI), BUG-08 (backend auth API), BUG-09 (backend students API).
+
+## 7. Integration Matrix
+
+(Verbatim status summary from `docs/integration_matrix.md`; see that file for full notes.)
+
+| Integration | Status | Evidence basis |
+|---|---|---|
+| Frontend <-> Firestore | **Connected** (emulator evidence; with known broken case) | Emulator e2e/panic/ABC/medication evidence; BUG-21 breaks missing-journal Daily Care read path. |
+| Frontend <-> Auth | **Connected** (emulator evidence) | 5-role login/timing/e2e on local Auth emulator; real Firebase Auth not verified. |
+| Frontend <-> Backend | **Connected (partial)** | Panic backend fan-out path involved; regression-alert fallback endpoint referenced. BUG-12 probe not executed; backend-down scenario not run. |
+| Backend <-> Firestore | **Connected** (emulator/mock evidence) | Backend tests/emulator QA/panic delivery evidence; BUG-12 shows broken authorization on regression-alert endpoint. |
+| Storage | **Not verified** (runtime) / rules evidence only | Storage rules deny-all checks passed in QA; real storage flow not verified. |
+| Gemini / Cohere | **Not verified** (real API) / mocked & source evidence only | Mocked tests only; no live AI calls. |
+| SMTP | **Not verified** (real delivery) | No real SMTP send; panic email delivery not tested. |
+| Safepay | **Not verified** | Mocked logic tests only; no real checkout/webhook. |
+| Jitsi / JaaS | **Not verified** (real service) / partial code/mock evidence | Token logic mocked; no live meeting join. |
+| Background jobs | **Connected (local code/emulator evidence, limited)** / **Not verified in production** | Retry sweeper/delivery evidence locally; placeholder mode disables loops; production not verified. |
+
+## 8. Performance and Security Results Against SRS Targets
+
+### 8.1 Performance vs SRS targets
+
+| SRS/target claim (from evidence) | Measured result | Status vs target (evidence-limited) |
+|---|---|---|
+| Dashboard load 2-3s (NFR/SRS target, informational comparison only) | Dashboard timing (`docs/dashboard_timing.csv`, local emulators + production build, 5 roles, n=5 cold + n=5 warm each): Cold median/p95 (ms): admin 758/862, teacher 1239/1347, therapist 1255/1362, parent 1316/1390, caregiver 1349/1411. Warm reload median/p95 (ms): admin 380/439, teacher 590/707, therapist 564/718, parent 582/700, caregiver 551/703. All measured values < 2000ms. | **Below 2-3s in this local measurement** (informational only; not production/SRS certification). Not tested on real network, production Firebase, or large data sets. |
+| Dashboard/page load 2-3s (Lighthouse mobile-throttled) | Lighthouse home (`http://127.0.0.1:3015/`): Performance 83, FCP 1.8s, **LCP 3.9s**, TBT 240ms, CLS 0, SI 1.8s, TTI 4.1s. | **Exceeds 2-3s target on LCP/TTI** under simulated mobile throttling (BUG-19, Open). |
+| Panic alert within 5s | Panic e2e (local emulators, 10/10 runs): `click_to_receiver_visible_ms` median 1253.5ms, p95 1993ms, max 1993ms (all <= 5000ms). Sender confirmation also recorded (999-1929ms). Follow-up stored Firestore deliveryLatencyMs: min 2261, median 2841, max 3595 (n=10). Emulator direct dispatch: 33-89ms (n=5); 4-thread concurrent emulator test: 2062-4289ms. | **Within 5s in local emulator measurements** (informational; not production). Email delivery/real network not tested. Production polling/WAN/SMTP delays not measured. |
+| 1,000+ concurrent users | Not tested. Load test performed: 20 concurrent (10.02s) 6,233 req, 622.3 RPS, 0 errors, p95 36.29ms; 50 concurrent (10.09s) 5,127 req, 508.2 RPS, 0 errors, p95 94.45ms. Single-worker uvicorn + FakeStore; no AI/SMTP/Safepay/FFmpeg/real Firestore contention. | **Not measured / not met by evidence** (only 20/50 concurrent tested). |
+| 99.9% uptime | No uptime monitoring/run evidence. | **Not measured**. |
+| Backend endpoint latency | p50 0.99-1.83ms, p95 1.37-2.52ms across sampled endpoints (25 calls each). | Measured (local mock/FakeStore); not an SRS target metric. |
+
+### 8.2 Security results vs SRS/security expectations
+
+| Security expectation / control | Evidence result | Status |
+|---|---|---|
+| HIPAA compliance (formal) | TEST_PROGRESS states "Unsupported as formal compliance"; controls exist but do not establish HIPAA/FERPA compliance. | **Not certified / not measured as compliance**. |
+| AES-256 at rest / TLS 1.2+ in transit | Relies on Google/Firebase/GCP and host defaults; no app-level encryption; production hosting unprovisioned. | **Not measured/verified by app evidence** (platform-reliant). |
+| RBAC / center isolation | Rules matrix and backend tests exercised RBAC; but BUG-12 shows cross-centre regression alert IDOR (Critical, Open). BUG-08/BUG-09 are caregiver API-contract gaps. | **Partially evidenced; broken case exists (BUG-12 Open)**. |
+| Audit trail | Append-only `auditLogs` rules/workflows evidenced (EMU-QA-04/19/33 etc.); but BUG-13: medical GET/PUT write zero backend audit logs. | **Partially evidenced; gap exists (BUG-13 Open)**. |
+| Signed URL expiry (documents) | `file_storage.py` enforces 5-minute signed URL lifetime (code evidence). | **Evidenced in code/test context**; real storage not verified. |
+| Input validation / injection / XSS | No `dangerouslySetInnerHTML`/`innerHTML`/`eval` found in frontend scan; email HTML escaping tested; SQL/NoSQL injection-style strings tested in Stage 3; XSS payload handling noted in tests. | **Partially evidenced**. |
+| Security headers / CSP / cache control / rate limiting | No CSP in `next.config.ts`; no FastAPI security headers/rate limiting; `Cache-Control: no-store` only on documents endpoint (per BUG-16). CORS allowlist verified for untrusted origin. | **Gaps Open (BUG-16)**. |
+| Password policy | Weak 8-char checks / schema allows non-empty (BUG-16). | **Gap Open (BUG-16)**. |
+| Dependency vulnerabilities | `pip-audit`: 3 vulns/2 packages (`python-jose`, `ecdsa`, no fix). `npm audit --omit=dev`: 5 High; full 17 total. | **Open (BUG-14)**. |
+| Shared-device data exposure | Regression alerts cached in unencrypted localStorage (BUG-15). PWA/service worker excludes Firestore/API/signed URLs/pages. | **Gap Open (BUG-15)**. |
+
+## 9. Accessibility and Responsive Findings
+
+**Source:** `docs/a11y_responsive.csv` (135 data rows; header + 135 rows). Sweep design (per TEST_PROGRESS/spec): Playwright + axe WCAG 2.1 A/AA tags (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`), viewports 375/768/1440, sidebar pages visited by clicking links per role. Findings recorded as observations (test designed not to fail on findings).
+
+### 9.1 Coverage
+
+| Role | Pages checked (rows / 3 widths) | Rows |
+|---|---:|---:|
+| admin | 11 pages | 33 |
+| teacher | 10 pages | 30 |
+| therapist | 9 pages | 27 |
+| parent | 10 pages | 30 |
+| caregiver | 5 pages | 15 |
+| **Total** |  | **135** |
+
+### 9.2 Overflow findings (horizontal overflow = true)
+
+- Rows with `overflow=true`: **22 / 135**. Rows with `overflow=false`: **113 / 135**.
+- Overflow observed (by role/page/width):
+  - Admin: Students (375, 768), Documents & Reports (375), Admin Panel (375)
+  - Teacher: Students (375, 768), IEP Builder (375), Documents & Reports (375), Panic Alert (375)
+  - Therapist: Students (375, 768), IEP Builder (375), Documents & Reports (375), Panic Alert (375)
+  - Parent: Students (375, 768), IEP Builder (375), Documents & Reports (375), Fees & Billing (375)
+  - Caregiver: Students (375, 768), Documents & Reports (375)
+- Pattern: overflow is concentrated at **375px** (and Students also at 768px for all roles with Students page). No overflow recorded at 1440px.
+
+### 9.3 Axe findings (WCAG 2.1 A/AA)
+
+- Rows with `axe_violation_count > 0`: **42 / 135**. Rows with `axe_violation_count = 0`: **93 / 135**.
+- Violations recorded (rule | impact | nodes, aggregated by occurrence in CSV rows):
+  - `select-name` | critical | 1 node — 12 occurrences (IEP Builder across roles/widths where present)
+  - `label` | critical | 1 node — 12 occurrences (Daily Care across roles/widths where present)
+  - `color-contrast` | serious | 2 nodes — 12 occurrences (Dynamic Therapy Timeline across roles/widths where present)
+  - `select-name` | critical | 3 nodes — 6 occurrences (Dynamic Therapy Timeline for some roles)
+  - `color-contrast` | serious | 1 node — 6 occurrences (Admin Panel; Panic Alert on specific role/width rows)
+  - `select-name` | critical | 4 nodes — 3 occurrences (Dynamic Therapy Timeline admin)
+  - `select-name` | critical | 2 nodes — 3 occurrences (Dynamic Therapy Timeline parent)
+
+**Pages with recorded axe violations:** IEP Builder (`select-name`), Daily Care (`label`), Dynamic Therapy Timeline (`color-contrast`, `select-name`), Admin Panel (`color-contrast`), Panic Alert (`color-contrast` on recorded rows).  
+**Pages with no axe violations recorded in CSV:** Students, ABC Tracker, Teletherapy, Home Plan, Messages, Documents & Reports, Alerts, Fees & Billing (all recorded rows show 0).
+
+### 9.4 Accessibility/responsive limitations
+
+- This is an automated axe + overflow sweep, not a full manual accessibility audit (no screen-reader, keyboard-only, focus-order, cognitive, or real-device testing recorded).
+- Results are from the recorded local environment/CSV; agent did not independently re-run the sweep in this turn.
+- "No violations" in axe does not prove accessibility conformance.
+
+## 10. Limitations (What Was NOT Tested)
+
+- **Real Firebase/production:** No real Firebase project used. No production Firestore/Auth/Storage/Safepay/SMTP/Gemini/Cohere/Jitsi configuration validated.
+- **External integrations (live):** Gemini/Cohere live API calls not run (mocked only). SMTP real delivery not tested. Safepay live checkout/webhook not tested. Jitsi/JaaS live meeting join/token validation not tested.
+- **Load/performance:** 1,000 concurrent users not tested. Load test limited to 20 and 50 concurrent clients (10.02s/10.09s) on single-worker uvicorn + FakeStore; no AI/SMTP/Safepay/FFmpeg/real Firestore contention. Production uptime not measured.
+- **Performance realism:** Dashboard timing and panic latency measured on local emulators + production build/synthetic data (1 student context) only; not tested on real network, production Firebase, or large datasets. Lighthouse was mobile-throttled home-page probe; authenticated full-flow Lighthouse not measured.
+- **E2E gaps:** BUG-12 Playwright probe authored but **Not Executed**. Failure-scenario spec (`e2e/tests/failure-scenarios.spec.ts`) authored but **Not Executed**. Daily Care journal e2e blocked by BUG-21 (create path not tested because form never loads). Panic earlier attempts did not reach measurement (recorded). Agent did not independently verify user-reported Playwright passes.
+- **UI/manual coverage:** Manual workbook shows 35 cases total: 13 Pass, 22 Not Executed. No full manual UAT signoff. No real-device/mobile-browser testing beyond viewport emulation evidence; PWA install/real mobile behavior not measured.
+- **Accessibility:** Automated axe + overflow sweep only; no screen-reader, keyboard-only traversal, focus-order audit, cognitive/readability review, or manual WCAG conformance audit.
+- **Security/compliance:** No formal HIPAA/FERPA compliance assessment. No penetration test against deployed environment. No production TLS/cert/config verification. `gitleaks`/`trufflehog` not installed for secret scan.
+- **Build/CI environment gaps:** Turbopack default build failed in sandbox due environment/root-inference issue; webpack prerender failed with sandbox EPERM. QA emulator suite was blocked locally in Stage 1 (tools missing) though executed in Stage 2 environment.
+- **Data/scale:** Synthetic data only (small dataset, e.g., 1 linked student in e2e seed context; 15-student synthetic emulator query dataset). No migration/backup/restore testing.
+- **Known unresolved defects:** BUG-01 through BUG-21 remain Open (no fix evidence in source files).
+
+## 11. Recommendations
+
+| Priority | Recommendation | Related evidence/bug |
+|---|---|---|
+| P0 | Fix cross-centre regression alert IDOR: enforce role/center/student authorization in `GET /api/regression/alerts` and add regression tests. | BUG-12 (Critical, Open) |
+| P0 | Fix Daily Care missing-journal read path (rules/API/UI contract) so teacher can open/create first journal for a day; add emulator/e2e regression. | BUG-21 (High, Open) |
+| P1 | Resolve caregiver end-to-end provisioning/access consistency (UI provisioning + backend role handling + docs/rules alignment). | BUG-01/BUG-08/BUG-09 |
+| P1 | Address dependency vulnerabilities (`python-jose`/`ecdsa` replacement path; Firebase/grpc/transitive npm updates) and re-run audits. | BUG-14 |
+| P1 | Add backend security controls: rate limiting, CSP/security headers, clinical `Cache-Control: no-store`, stronger password policy. | BUG-16 |
+| P1 | Remove/guard localStorage caching of clinical regression alerts on shared devices; align with PWA privacy behavior. | BUG-15 |
+| P1 | Add/repair backend audit logging for medical profile read/write and verify audit completeness. | BUG-13 |
+| P2 | Fix therapy session duration validation (`0`), AI next-goal error leakage, ABC AI key/provider mismatch, and deprecated AI SDK split. | BUG-10/BUG-11/BUG-07/BUG-04 |
+| P2 | Reduce dead endpoints/duplicate routers/unused wrappers; align docs and auth policy (`@specialcare360.com`/self-registration). | BUG-17/BUG-03 |
+| P2 | Improve performance/accessibility: investigate LCP 3.9s, fix axe critical issues (`select-name`, `label`) and overflow at 375/768px. | BUG-19, a11y CSV |
+| P2 | Stabilize frontend build config (`turbopack.root`/`outputFileTracingRoot`) and clean local node_modules drift. | BUG-02 |
+| P3 | Execute and record Not-Executed items: BUG-12 probe with emulator-configured backend, failure-scenarios, responsive-a11y rerun with evidence capture, manual UAT cases. | Stage 4 gaps |
+| P3 | Re-run all tests after fixes and update `TEST_PROGRESS.md`/CSV with real post-fix evidence. | All |
+
+## 12. Rubric-Aligned Self-Assessment (Evidence-Based, No Unsupported Grade)
+
+No rubric score/grade is assigned because no official rubric scoring sheet with weights/thresholds was provided in the evidence files. The table below maps evidence to common FYP testing/V&V criteria.
+
+| Rubric criterion (common) | Evidence present | Gaps / risk | Grade/score |
+|---|---|---|---|
+| Test planning & traceability | Traceability matrix maps README modules and SRS FRs to status/tests/gaps; test strategy and scope documented. | Some mappings marked Unverified/NO TEST where evidence absent. | **Not graded (no rubric provided)** |
+| Test execution & coverage | 191 backend tests collected (178 pass/10 fail/3 skip); 137 CSV cases (127 Pass/10 Fail/0 Not Executed, 99 Mock/38 Emulator); 35 emulator QA passed; E2E login/timing/panic/ABC/medication executed. | 22/35 manual cases Not Executed; several UI flows and real integrations not tested. | **Not graded (no rubric provided)** |
+| Defect reporting quality | 21 defects logged (BUG-01-BUG-21) with severity/status/evidence/steps in TEST_PROGRESS; Open unless fixed. | No closure verification/fix regression runs. | **Not graded (no rubric provided)** |
+| Security testing | RBAC/rules matrix, IDOR tests, webhook validation, audit checks, dependency audits, XSS/storage inspection performed. | Critical IDOR (BUG-12) open; audit gap (BUG-13); missing controls (BUG-16); vulnerable deps (BUG-14); no prod pen test. | **Not graded (no rubric provided)** |
+| Performance/non-functional | Dashboard timing, panic latency, backend latency/load, Firestore query latency, Lighthouse/bundle measurements recorded. | 1,000-user load not tested; LCP exceeds 2-3s in Lighthouse; no production/network/uptime evidence. | **Not graded (no rubric provided)** |
+| Accessibility/responsiveness | 135-row axe WCAG 2.1 A/AA + overflow sweep across 5 roles and 3 widths. | Automated only; violations/overflow present; no manual a11y audit. | **Not graded (no rubric provided)** |
+| Professionalism/evidence integrity | Results labeled by mode; not-run items marked Not Executed/not measured; user-reported runs identified. | Some e2e outcomes are user-reported/manual and not independently agent-verified. | **Not graded (no rubric provided)** |
+
+**Self-assessment conclusion (evidence-based):** The project has substantial automated and emulator-based QA evidence for core backend/rules/safety flows, plus initial E2E/performance/a11y artifacts. However, release confidence is limited by open Critical/High defects (BUG-12, BUG-21), unverified real integrations, missing 1,000-user/production evidence, and incomplete manual/UAT execution. No numeric grade is claimed.
