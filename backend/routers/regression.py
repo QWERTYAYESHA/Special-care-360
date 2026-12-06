@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from firebase_admin import firestore
 from firebase_admin_init import MockFirestoreClient, get_db
 from middleware.auth_middleware import get_current_user, require_role
-from middleware.student_access import authorize_student_data, valid_id
+from middleware.student_access import authorize_student, authorize_student_data, valid_id
 from audit import record_audit
 
 router = APIRouter(prefix="/api/regression", tags=["regression"])
@@ -179,21 +179,46 @@ def get_alerts(
     unresolvedOnly: bool = False,
     user: dict = Depends(get_current_user),
 ):
-    require_role(user, ["admin", "therapist", "teacher", "parent"])
+    require_role(user, ["admin", "therapist", "teacher", "parent", "caregiver"])
     db = get_db()
+    user_center = (user.get("centerId") or "").strip()
+
+    # Centre is server-owned; any requested centre mismatch is denied.
+    if centerId is not None and centerId != user_center:
+        raise HTTPException(403, "Centre mismatch")
+
+    # Student filter (if provided) must be an authorized, same-centre student.
+    if studentId is not None:
+        student = authorize_student(studentId, user, db)
+        if (student.get("centerId") or "").strip() != user_center:
+            raise HTTPException(403, "Centre mismatch")
+
     results = []
-    try:
-        col = db.collection("regressionAlerts")
-        for doc in col.stream():
-            data = doc.to_dict() or {}
-            data["id"] = doc.id
-            if studentId and data.get("studentId") != studentId:
+    authorized_students: dict[str, dict | None] = {}
+    col = db.collection("regressionAlerts")
+    for doc in col.stream():
+        data = doc.to_dict() or {}
+        data["id"] = doc.id
+        alert_center = (data.get("centerId") or "").strip()
+        if alert_center != user_center:
+            continue
+        if studentId and data.get("studentId") != studentId:
+            continue
+        if unresolvedOnly and data.get("resolved") is True:
+            continue
+        # Parents/caregivers only receive alerts for linked children.
+        if user.get("role") in ("parent", "caregiver"):
+            alert_student_id = data.get("studentId")
+            if not isinstance(alert_student_id, str) or not alert_student_id.strip():
                 continue
-            if centerId and data.get("centerId") and data.get("centerId") != centerId and centerId not in ("center-001", "demo-center-001"):
+            if alert_student_id not in authorized_students:
+                try:
+                    s = authorize_student(alert_student_id, user, db)
+                except HTTPException:
+                    s = None
+                authorized_students[alert_student_id] = s
+            s = authorized_students[alert_student_id]
+            if not s or (s.get("centerId") or "").strip() != user_center:
                 continue
-            if unresolvedOnly and data.get("resolved") is True:
-                continue
-            results.append(data)
-    except Exception as e:
-        print(f"Error fetching regression alerts: {e}")
+        results.append(data)
     return results
