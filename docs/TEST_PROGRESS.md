@@ -655,3 +655,6 @@ Evidence: e2e/tests/journal.spec.ts failure at #journal-notes. Fix deferred to S
 
 ## Stage 4b: ABC Tracker e2e - PASSED (run manually, 1/1, 22.3 s)
 Local emulators, synthetic data. Teacher logged an ABC incident for E2E Student One; parent and caregiver could not create one; admin could see it. This check is at UI level (see test file for exact assertions).
+
+## Stage 4b: Medication e2e - PASSED (run manually, 1/1, 21.5 s)
+Local emulators, synthetic data (seed.mjs then seed-medication.mjs: one 09:00 dose for E2E Student One). Teacher: "Not given" without a reason was rejected with the expected message; "Record given" succeeded. Parent and caregiver saw the status read-only with no record controls. UI level only; rules-level denial is covered by the rules matrix. Note: seed.mjs clears emulator data, so earlier ABC and panic documents were removed from the emulator (evidence is in commits and CSVs).
