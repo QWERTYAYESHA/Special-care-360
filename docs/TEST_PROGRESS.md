@@ -676,3 +676,6 @@ Local emulators, synthetic data, backend stopped. Alert was written to Firestore
 
 ## Stage 4d (part 3): Firestore/Auth emulator stopped (run manually, 1 observation test)
 Local emulators stopped (Auth and Firestore run in the same emulator process, so this was not a Firestore-only outage). Teacher login did not reach /dashboard/students within 20 s; the user stayed on the login page and no error message was visible (screenshot fail-firestore-down-students.png). Candidate finding (Medium, UX): silent failure when services are unreachable; cause in source not yet checked. The students-page error state was therefore not observed.
+
+## Stage 5 (batch 1): BUG-12 fixed and verified (local emulators, synthetic data)
+backend/routers/regression.py: GET /api/regression/alerts now returns 403 on centre mismatch and scopes alerts to the caller's centre; parents and caregivers only get linked children's alerts. Before (tag before-fixes): pytest 178 pass/10 fail/3 skip; probe HTTP 200 with centre-002 alert. After: 183 pass/5 fail/3 skip; probe HTTP 403 "Centre mismatch" (docs/bug12-response-after-fix.json). Remaining failures: BUG-08, 09, 10, 11, 13. Residual: demo-centre skip remains in student_access.py and save_observation.
