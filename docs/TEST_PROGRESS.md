@@ -670,3 +670,6 @@ Limits: automated axe finds only part of the problems; no manual keyboard or scr
 
 ## Stage 4d (part 1): login failure scenarios (run manually, 3/3 observation tests)
 Local emulators, synthetic data. Wrong password: message "Incorrect email or password." shown, form stays, no crash. Empty form and invalid email format: blocked by native browser validation, no request sent. The test's toast selector missed the message (flag false) although the page text contains it. Backend-down and Firestore-down scenarios not yet run.
+
+## Stage 4d (part 2): backend down, panic alert (run manually, 1/1 observation test)
+Local emulators, synthetic data, backend stopped. Alert was written to Firestore; sender saw heading "Alert Recorded - Delivery Unconfirmed", the text "Notification delivery is pending or unavailable. Contact staff directly now...", and a toast "Alert recorded. Delivery pending - contact staff directly." No crash; Send Another and Back to Dashboard stayed available. Test flags student_visible and confirmation_heading_visible were false although the page text shows both (selector weakness). Not tested: whether the heading changes later when the backend returns.
