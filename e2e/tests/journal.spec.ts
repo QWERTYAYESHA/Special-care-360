@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+﻿import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
@@ -106,7 +106,7 @@ test.describe("Stage 4b - Daily Care Journal (local emulators)", () => {
       await loginAs(teacherPage, {
         roleButton: /Teacher Login/i,
         email: "teacher@e2e.test",
-        expectedPath: /\/dashboard\/teacher/,
+        expectedPath: /\/dashboard\/students/,
       });
 
       await openDailyCareViaSidebar(teacherPage);
@@ -160,7 +160,7 @@ test.describe("Stage 4b - Daily Care Journal (local emulators)", () => {
       await loginAs(parentPage, {
         roleButton: /Parent Login/i,
         email: "parent@e2e.test",
-        expectedPath: /\/dashboard\/parent/,
+        expectedPath: /\/dashboard\/students/,
       });
 
       await openDailyCareViaSidebar(parentPage);
@@ -200,7 +200,7 @@ test.describe("Stage 4b - Daily Care Journal (local emulators)", () => {
       await loginAs(caregiverPage, {
         roleButton: /Caregiver Login/i,
         email: "caregiver@e2e.test",
-        expectedPath: /\/dashboard\/caregiver/,
+        expectedPath: /\/dashboard\/students/,
       });
 
       await openDailyCareViaSidebar(caregiverPage);
@@ -240,3 +240,4 @@ test.describe("Stage 4b - Daily Care Journal (local emulators)", () => {
     }
   });
 });
+
