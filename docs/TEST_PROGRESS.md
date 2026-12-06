@@ -673,3 +673,6 @@ Local emulators, synthetic data. Wrong password: message "Incorrect email or pas
 
 ## Stage 4d (part 2): backend down, panic alert (run manually, 1/1 observation test)
 Local emulators, synthetic data, backend stopped. Alert was written to Firestore; sender saw heading "Alert Recorded - Delivery Unconfirmed", the text "Notification delivery is pending or unavailable. Contact staff directly now...", and a toast "Alert recorded. Delivery pending - contact staff directly." No crash; Send Another and Back to Dashboard stayed available. Test flags student_visible and confirmation_heading_visible were false although the page text shows both (selector weakness). Not tested: whether the heading changes later when the backend returns.
+
+## Stage 4d (part 3): Firestore/Auth emulator stopped (run manually, 1 observation test)
+Local emulators stopped (Auth and Firestore run in the same emulator process, so this was not a Firestore-only outage). Teacher login did not reach /dashboard/students within 20 s; the user stayed on the login page and no error message was visible (screenshot fail-firestore-down-students.png). Candidate finding (Medium, UX): silent failure when services are unreachable; cause in source not yet checked. The students-page error state was therefore not observed.
