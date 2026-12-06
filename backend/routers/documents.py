@@ -20,6 +20,7 @@ from starlette.concurrency import run_in_threadpool
 from audit import record_audit
 from firebase_admin_init import get_db, is_placeholder_mode
 from middleware.auth_middleware import get_current_user, require_role
+from rate_limit import rate_limited
 from middleware.student_access import authorize_student, valid_id
 import file_storage
 
@@ -84,7 +85,7 @@ async def upload_document(student_id: str, request: Request,
                           title: str = Query(..., min_length=1, max_length=120),
                           category: str = Query("other"),
                           filename: str = Query(..., min_length=1, max_length=200),
-                          user=Depends(get_current_user)):
+                          user=Depends(rate_limited("upload"))):
     if category not in CATEGORIES:
         raise HTTPException(422, "Choose a valid document category.")
     db, student = await run_in_threadpool(context, student_id, user)

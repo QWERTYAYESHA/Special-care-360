@@ -31,7 +31,9 @@ import {
   serverTimestamp,
   writeBatch,
   QueryConstraint,
+  QuerySnapshot,
   Unsubscribe,
+  limit,
 } from "firebase/firestore";
 import { db } from "./firebase";
 import { auth } from "./firebase";
@@ -143,6 +145,15 @@ export function todayKey(d: Date = new Date()): string {
 
 // ─── Teletherapy sessions ─────────────────────────────────────────────────────
 
+/**
+ * Sessions are listed from this ISO date onward (default 90 days back): recent
+ * history plus everything upcoming. Older sessions stay in Firestore and in the
+ * student's timeline; they are not loaded into the live list.
+ */
+export function sessionWindowStart(daysBack = 90, now: Date = new Date()): string {
+  return new Date(now.getTime() - daysBack * 24 * 60 * 60 * 1000).toISOString();
+}
+
 export const teletherapyDb = {
   schedule: async (input: {
     studentId: string;
@@ -234,11 +245,17 @@ export const teletherapyDb = {
     });
   },
 
-  list: async (scope: AccessScope): Promise<TeletherapySession[]> => {
+  list: async (scope: AccessScope, since = sessionWindowStart()): Promise<TeletherapySession[]> => {
+    if (scope.role === "admin") {
+      const snap = await getDocs(query(collection(db, "teletherapySessions"), scopeFilter(scope),
+        where("scheduledAt", ">=", since), orderBy("scheduledAt", "asc")));
+      return snap.docs.map(d => ({ id: d.id, ...d.data() }) as TeletherapySession);
+    }
     const students = await studentsDb.list(scope);
     const lists = await Promise.all(students.map(async student => {
       const snap = await getDocs(query(collection(db, "teletherapySessions"),
-        scopeFilter(scope), where("studentId", "==", student.id)));
+        scopeFilter(scope), where("studentId", "==", student.id),
+        where("scheduledAt", ">=", since), orderBy("scheduledAt", "asc")));
       return snap.docs.map(d => ({ id: d.id, ...d.data() }) as TeletherapySession);
     }));
     return lists.flat().sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
@@ -250,6 +267,16 @@ export const teletherapyDb = {
     onData: (sessions: TeletherapySession[]) => void,
     onError: (err: unknown) => void
   ): Unsubscribe => {
+    const since = sessionWindowStart();
+    const toSessions = (snap: QuerySnapshot) => snap.docs.map(d => ({ id: d.id, ...d.data() }) as TeletherapySession);
+    // Admins may query the whole centre, so one listener serves every child.
+    if (scope.role === "admin") {
+      return onSnapshot(query(collection(db, "teletherapySessions"), scopeFilter(scope),
+        where("scheduledAt", ">=", since), orderBy("scheduledAt", "asc")),
+        snap => onData(toSessions(snap)), onError);
+    }
+    // Other roles see only assigned or own children; the rules need studentId
+    // in each query, so there is one small listener per child.
     let cancelled = false;
     const stops: Unsubscribe[] = [];
     const lists = new Map<string, TeletherapySession[]>();
@@ -258,8 +285,9 @@ export const teletherapyDb = {
       if (!students.length) onData([]);
       for (const student of students) {
         stops.push(onSnapshot(query(collection(db, "teletherapySessions"), scopeFilter(scope),
-          where("studentId", "==", student.id)), snap => {
-            lists.set(student.id, snap.docs.map(d => ({ id: d.id, ...d.data() }) as TeletherapySession));
+          where("studentId", "==", student.id), where("scheduledAt", ">=", since),
+          orderBy("scheduledAt", "asc")), snap => {
+            lists.set(student.id, toSessions(snap));
             onData([...lists.values()].flat().sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)));
           }, onError));
       }
@@ -410,13 +438,17 @@ export const homePlanDb = {
     );
   },
 
-  listLogs: async (scope: AccessScope, studentId?: string): Promise<HomePlanLog[]> => {
+  /**
+   * Most recent logs first, capped at `limitCount` (one log per activity per
+   * day). Adherence needs only the last 7 days; the student timeline shows
+   * recent history like its other capped sources.
+   */
+  listLogs: async (scope: AccessScope, studentId?: string, limitCount = 120): Promise<HomePlanLog[]> => {
     const constraints: QueryConstraint[] = [scopeFilter(scope)];
     if (studentId) constraints.push(where("studentId", "==", studentId));
+    constraints.push(orderBy("date", "desc"), limit(limitCount));
     const snap = await getDocs(query(collection(db, "homePlanLogs"), ...constraints));
-    return snap.docs
-      .map((d) => ({ id: d.id, ...d.data() }) as HomePlanLog)
-      .sort((a, b) => b.date.localeCompare(a.date));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as HomePlanLog);
   },
 
   // --- Per-activity discussion ---

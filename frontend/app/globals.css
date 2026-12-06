@@ -15,12 +15,13 @@
     --primary-dark: #3d4f6b;
     --primary-dark-hover: #2e3d55;
     --accent-teal: #7bc4c4;
+    --accent-teal-strong: #2b7a78; /* filled surfaces behind white text: 5.1:1 */
     --accent-coral: #e8a598;
     --accent-lavender: #b8a8d4;
     --accent-purple-soft: #9b8ec4;
     --text-primary: #2d3748;
     --text-secondary: #6b7280;
-    --danger: #e53e3e;
+    --danger: #c53030; /* 5.9:1 with white text, 5.4:1 as text on white */
     --success: #38a169;
     --warning: #d69e2e;
     --sidebar-bg: rgba(45, 55, 80, 0.97);
@@ -86,6 +87,12 @@
   border-color: var(--accent-teal);
   box-shadow: 0 0 0 3px rgba(123, 196, 196, 0.25);
   background: rgba(255, 255, 255, 0.9);
+}
+
+/* Keyboard focus must always be visible (WCAG 2.4.7): one ring for every control. */
+:where(a, button, select, textarea, input, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--accent-teal-strong);
+  outline-offset: 2px;
 }
 
 .glass-input::placeholder {
@@ -181,7 +188,7 @@
 }
 
 .btn-danger:hover {
-  background: #c53030;
+  background: #9b2c2c;
   transform: translateY(-1px);
   box-shadow: 0 6px 20px rgba(229, 62, 62, 0.45);
 }

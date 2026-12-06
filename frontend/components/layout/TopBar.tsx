@@ -8,6 +8,7 @@ import { collection, query, where, onSnapshot, doc, updateDoc } from "firebase/f
 import { db } from "@/lib/firebase";
 import toast from "react-hot-toast";
 import { Bell, Settings, LogOut } from "lucide-react";
+import DeviceAlertsToggle from "./DeviceAlertsToggle";
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard/students":     "Students",
@@ -353,6 +354,7 @@ export default function TopBar() {
                 ))
               )}
             </div>
+            <DeviceAlertsToggle />
           </div>
         )}
       </div>

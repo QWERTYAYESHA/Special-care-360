@@ -13,9 +13,10 @@ import { downloadCsv } from "@/lib/workflow-state";
 const CATEGORIES: { id: string; label: string; match: (action: string) => boolean }[] = [
   { id: "", label: "All activity", match: () => true },
   { id: "view", label: "Record views", match: (a) => a.startsWith("student.view") },
-  { id: "student", label: "Student & medical changes", match: (a) => /^(student\.(create|update|archive)|medical\.|careplan\.)/.test(a) },
+  { id: "student", label: "Student & medical changes", match: (a) => /^(student\.(create|update|archive|parent)|medical\.|careplan\.)/.test(a) },
   { id: "care", label: "Daily care, ABC & observations", match: (a) => /^(dailycare|abc|observation)\./.test(a) },
   { id: "clinical", label: "IEP, regression & therapy", match: (a) => /^(iep|regression|therapy|teletherapy|homeplan|video)\./.test(a) },
+  { id: "ai", label: "AI requests", match: (a) => a.startsWith("ai.") },
   { id: "safety", label: "Emergency alerts", match: (a) => a.startsWith("panic.") },
   { id: "accounts", label: "Accounts & staff", match: (a) => /^(user|staff|auth)\./.test(a) },
   { id: "finance", label: "Fees & payments", match: (a) => /^(invoice|payment|fees)\./.test(a) },

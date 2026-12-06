@@ -46,6 +46,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Audit production dependencies
+        # Fails on critical advisories. Four high-severity @grpc/grpc-js advisories
+        # pulled in by the Firebase SDK are accepted (docs/SECURITY_TESTING.md §2).
+        run: npm audit --omit=dev --audit-level=critical
+
       - name: Lint
         run: npm run lint
 
@@ -78,7 +83,13 @@ jobs:
 
       - name: Install backend dependencies
         working-directory: backend
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install -r requirements.txt -c requirements.lock.txt
+
+      - name: Audit backend dependencies
+        working-directory: backend
+        run: |
+          python -m pip install pip-audit
+          pip-audit --disable-pip --no-deps -r requirements.lock.txt
 
       - name: Run backend unit tests
         working-directory: backend
@@ -107,7 +118,43 @@ jobs:
         run: |
           npm ci --prefix frontend
           npm ci --prefix qa
-          python -m pip install -r backend/requirements.txt
+          python -m pip install -r backend/requirements.txt -c backend/requirements.lock.txt
       - name: Run emulator acceptance tests
         working-directory: qa
         run: npm run test:rules
+
+  containers:
+    name: Build production images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build API and worker image
+        run: docker build -t care360-api backend
+
+      - name: Smoke-test the API image
+        run: |
+          # Mock mode only proves the image boots; production fails closed without credentials.
+          docker run -d --name api -p 8080:8080 -e ALLOW_LOCAL_MOCK=true -e RUN_BACKGROUND_JOBS=false care360-api
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:8080/health
+          test "$(docker exec api id -u)" != "0"
+          ! docker exec api test -e /app/serviceAccountKey.json
+          docker rm -f api
+
+      - name: Build frontend image
+        run: |
+          cat > frontend/.env.production <<'ENV'
+          NEXT_PUBLIC_FIREBASE_API_KEY=ci-placeholder-api-key
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=ci-placeholder.firebaseapp.com
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID=ci-placeholder
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=ci-placeholder.appspot.com
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=000000000000
+          NEXT_PUBLIC_FIREBASE_APP_ID=1:000000000000:web:ci-placeholder
+          NEXT_PUBLIC_API_URL=http://localhost:8000
+          ENV
+          docker build -t care360-web frontend
+          docker run -d --name web -p 8081:8080 care360-web
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8081/ && break; sleep 1; done
+          curl -sfI http://127.0.0.1:8081/ | grep -i "strict-transport-security"
+          docker rm -f web

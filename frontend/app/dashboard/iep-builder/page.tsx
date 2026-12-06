@@ -12,6 +12,7 @@ import toast from "react-hot-toast";
 
 import RegressionAlertsBanner from "@/components/students/RegressionAlertsBanner";
 import { BrainCircuit, Sparkles, Plus, Trash2, Save, CheckCircle, AlertTriangle, FileText, Clock, Target, Activity, ShieldAlert, Trophy, ChevronDown, ChevronUp, Eye } from "lucide-react";
+import { useStudentViewAudit } from "@/lib/use-view-audit";
 
 function displayIepHistoryDate(value: unknown): string {
   try {
@@ -31,6 +32,7 @@ export default function IEPBuilderPage() {
   const [students, setStudents] = useState<StudentDoc[]>([]);
   const [selectedStudentId, setSelectedStudentId] = useState<string>("");
   const [selectedStudent, setSelectedStudent] = useState<StudentDoc | null>(null);
+  useStudentViewAudit(selectedStudent?.id, selectedStudent?.name, "iep-builder");
 
   // Student Context State
   const [medicalProfile, setMedicalProfile] = useState<MedicalProfile | null>(null);
@@ -219,32 +221,11 @@ export default function IEPBuilderPage() {
       const token = await user?.getIdToken();
       if (!token) throw new Error("Your session has expired. Please sign in again.");
 
-      // Fetch active regression alerts for this student if available
-      let studentAlerts: unknown[] = [];
-      if (profile?.centerId) {
-        try {
-          studentAlerts = await regressionDb.listForStudent(selectedStudentId, profile.centerId);
-        } catch (e) {
-          console.warn("Could not fetch regression alerts for IEP generation:", e);
-        }
-      }
-
-      const currentStudentObj = selectedStudent || students.find((s) => s.id === selectedStudentId);
-
+      // The server reads the student's records itself; nothing from the page is sent.
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/ai-insights/iep/${selectedStudentId}`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          student: currentStudentObj || { id: selectedStudentId, name: "Student" },
-          medical: medicalProfile,
-          incidents: abcIncidents,
-          regressionAlerts: studentAlerts,
-        }),
+        headers: { Authorization: `Bearer ${token}` },
       });
-
 
       if (!response.ok) {
         const errJson = await response.json().catch(() => ({}));
@@ -457,7 +438,7 @@ export default function IEPBuilderPage() {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ achieved_goal: lastAchieved }),
+          body: JSON.stringify({ goalId: lastAchieved.id }),
         }
       );
       if (!response.ok) {
@@ -640,7 +621,7 @@ export default function IEPBuilderPage() {
           <label style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--primary-dark)" }}>
             Select Student:
           </label>
-          <select
+          <select aria-label="Select Student"
             className="glass-input"
             value={selectedStudentId}
             onChange={(e) => setSelectedStudentId(e.target.value)}
@@ -953,7 +934,7 @@ export default function IEPBuilderPage() {
                     <label style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-secondary)" }}>
                       Goal Area
                     </label>
-                    <select
+                    <select aria-label="Goal Area"
                       className="glass-input"
                       value={newGoal.goalArea}
                       onChange={(e) => setNewGoal({ ...newGoal, goalArea: e.target.value })}
@@ -971,7 +952,7 @@ export default function IEPBuilderPage() {
                     <label style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-secondary)" }}>
                       Target Timeframe
                     </label>
-                    <input
+                    <input aria-label="Target Timeframe"
                       className="glass-input"
                       value={newGoal.targetTimeframe}
                       onChange={(e) => setNewGoal({ ...newGoal, targetTimeframe: e.target.value })}
@@ -985,7 +966,7 @@ export default function IEPBuilderPage() {
                   <label style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-secondary)" }}>
                     SMART Goal Statement
                   </label>
-                  <textarea
+                  <textarea aria-label="SMART Goal Statement"
                     className="glass-input"
                     rows={2}
                     value={newGoal.title}
@@ -999,7 +980,7 @@ export default function IEPBuilderPage() {
                   <label style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-secondary)" }}>
                     Measurement Method
                   </label>
-                  <input
+                  <input aria-label="Measurement Method"
                     className="glass-input"
                     value={newGoal.measurementMethod}
                     onChange={(e) => setNewGoal({ ...newGoal, measurementMethod: e.target.value })}
@@ -1106,7 +1087,7 @@ export default function IEPBuilderPage() {
                     <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase" }}>
                       SMART Goal Statement
                     </label>
-                    <textarea
+                    <textarea aria-label="SMART Goal Statement"
                       className="glass-input"
                       rows={2}
                       value={goal.title}
@@ -1130,7 +1111,7 @@ export default function IEPBuilderPage() {
                       <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--text-secondary)" }}>
                         Measurement Method
                       </label>
-                      <textarea
+                      <textarea aria-label="Measurement Method"
                         className="glass-input"
                         rows={2}
                         value={goal.measurementMethod || ""}
@@ -1150,7 +1131,7 @@ export default function IEPBuilderPage() {
                       <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--text-secondary)" }}>
                         Clinical Rationale
                       </label>
-                      <textarea
+                      <textarea aria-label="Clinical Rationale"
                         className="glass-input"
                         rows={2}
                         value={goal.rationale || ""}

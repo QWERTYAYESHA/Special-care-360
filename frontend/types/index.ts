@@ -71,8 +71,10 @@ export interface IEPGoal {
   correlation?: {
     correlatedPillar: "Clinical" | "Behavioral" | "Regression" | "Multi-Pillar";
     factor: string;
-    strength: "High" | "Medium" | "Moderate";
-    score: number; // e.g., 0.85
+    // Older saved goals may carry a model-reported strength/score. They are
+    // not measurements and are no longer produced or displayed.
+    strength?: string;
+    score?: number;
   };
   achievedAt?: string;           // ISO timestamp set when therapist marks goal as Achieved
   milestones?: {

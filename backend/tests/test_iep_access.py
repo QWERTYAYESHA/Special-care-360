@@ -62,7 +62,7 @@ class IEPAccessTests(unittest.TestCase):
     def test_next_goal_endpoint_rejects_missing_authentication(self):
         response = client.post(
             "/ai-insights/iep/student-1/next-goal",
-            json={"achieved_goal": {}},
+            json={"goalId": "g1"},
         )
         self.assertEqual(response.status_code, 401)
 
@@ -89,7 +89,7 @@ class IEPAccessTests(unittest.TestCase):
         try:
             response = client.post(
                 "/ai-insights/iep/student-1/next-goal",
-                json={"achieved_goal": {}},
+                json={"goalId": "g1"},
             )
         finally:
             app.dependency_overrides.clear()

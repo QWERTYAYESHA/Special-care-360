@@ -1,6 +1,6 @@
 # Special Care 360 — Software Requirements Specification
 
-Version 1.1 · 21 November 2026 · Status: draft for supervisor and centre sign-off
+Version 1.2 · 2 December 2026 · Status: draft for supervisor and centre sign-off
 
 This SRS consolidates the requirements from the Project Charter, the project plan / WBS and
 Assignment 3 (functional points FP #1–#17), and records how each one is met in the current code.
@@ -26,8 +26,9 @@ regression detection; panic alerts; teletherapy; therapy timeline; home-plan act
 progress videos; care-team messaging; shared documents and progress reports; appointment reminders;
 fees with bank-transfer and Safepay online billing; audit logging; installable mobile web app.
 
-Out of scope for this release: a native (store-distributed) mobile app,
-and any claim of HIPAA/FERPA certification (see §6).
+Out of scope for this release: a native (store-distributed) mobile app; inventory and supplies
+management (deferred by the centre, decision D4, for a later release); and any claim of
+HIPAA/FERPA certification (see §6).
 
 ### 1.3 Definitions
 | Term | Meaning |
@@ -75,6 +76,12 @@ Modern evergreen browsers (Chrome, Edge, Safari, Firefox) on desktop, Android an
 Python 3.11. Firebase project with Firestore and Authentication; Firebase Storage (Blaze plan) for
 private files; optional SMTP for email.
 
+**Data residency.** The centre decided (D1) to keep all records in the Middle East: Firestore in
+`me-central1` (Doha) as the named database `care360-doha`, with the API hosted in the same region.
+Both apps select the database through `FIRESTORE_DATABASE` / `NEXT_PUBLIC_FIRESTORE_DATABASE`, and
+`backend/migrate_database.py` copies and verifies the data. Until the project moves to the Blaze
+plan the development data remains in `nam5` (United States); see `docs/DEPLOYMENT.md` §7.
+
 ### 2.4 Constraints
 - Authorisation must be provable by Firestore rules: every record denormalises `centerId` and
   `parentId`, and every list query carries the matching filter.
@@ -88,22 +95,22 @@ private files; optional SMTP for email.
 ### 3.1 Accounts and access
 | ID | Requirement | Source | Status |
 |---|---|---|---|
-| FR-1.1 | Users register with name, email, password, role and centre; every registration is pending until an admin approves it. | WBS 1.3.1, FP #1 | Implemented |
-| FR-1.2 | Staff must use the centre email domain; parents and caregivers may use any email. | Plan | Implemented |
-| FR-1.3 | Users log in by selecting their role; a login under the wrong role is refused. | FP #1 | Implemented |
+| FR-1.1 | Accounts are created only by a centre admin (name, email, initial password, role) and are approved on creation; there is no self-registration. The database rules refuse any client-side profile creation. | WBS 1.3.1, FP #1 | Implemented (v1.2) |
+| FR-1.2 | Staff must use the centre email domain; parents and caregivers may use any email. | Plan | **Not enforced** — with admin-only account creation the admin chooses the address. Add a domain check to `POST /api/admin/users` if the centre requires it. |
+| FR-1.3 | Users log in by selecting their role; a login under the wrong role is refused, for both password and Google sign-in. | FP #1 | Implemented |
 | FR-1.4 | Failed logins show one neutral message that does not reveal whether the email is registered. | Security | Implemented (v1.1) |
-| FR-1.5 | Users can request a password-reset email; the response is the same whether or not the account exists. | WBS 3.1.3 | Implemented (v1.1) |
+| FR-1.5 | Users can request a password-reset email from a visible "Forgot password?" link on the login screen; the response is the same whether or not the account exists. | WBS 3.1.3 | Implemented (v1.2) |
 | FR-1.6 | Each role sees only the navigation and pages permitted to it. | FP #2 | Implemented |
-| FR-1.7 | An admin can approve, create and offboard users in their centre; nobody can change their own role, status or centre. | Plan | Implemented |
+| FR-1.7 | An admin can create (staff, parents and caregivers) and offboard users in their centre; nobody can change their own role, status or centre. | Plan | Implemented |
 | FR-1.8 | An admin can link up to three approved caregivers to a child. | Charter | Implemented (v1.1) |
 
 ### 3.2 Student profiles
 | ID | Requirement | Source | Status |
 |---|---|---|---|
-| FR-2.1 | Admins enrol students with parent (existing or new), teacher and up to four therapists. | FP #3 | Implemented |
+| FR-2.1 | Admins enrol students with parent (existing or new), teacher and up to four therapists. An admin can link or replace an existing student's parent; the API moves every one of the child's records to the new parent and audits it (`PUT /api/admin/students/{id}/parent`). | FP #3 | Implemented (v1.2) |
 | FR-2.2 | Profiles have Overview, Medical, Care Plan, Emergency and Therapy Timeline tabs. | FP #3 | Implemented |
 | FR-2.3 | Removing a student archives it; history is never deleted by a client. | Plan | Implemented |
-| FR-2.4 | Viewing a student's record is written to the audit log (once per session per section). | WBS 2.4.3 | Implemented (v1.1) |
+| FR-2.4 | Opening any part of a child's records is written to the audit log (once per session per child and section): profile tabs, daily care, ABC tracker, IEP builder, home plan, care messages, documents and fees. | WBS 2.4.3 | Implemented (v1.2) |
 
 ### 3.3 Daily care and medication
 | ID | Requirement | Source | Status |
@@ -119,14 +126,14 @@ private files; optional SMTP for email.
 | FR-4.1 | Staff log incidents with antecedent, behaviour, consequence, severity, location, time and sensory factors. | FP #8 | Implemented (sensory factors v1.1) |
 | FR-4.2 | Incidents can be filtered by date range, time of day, location and sensory factor; charts, heatmap and table follow the filter. | FP #10, WBS 3.3.3 | Implemented (v1.1) |
 | FR-4.3 | The tracker shows top triggers, average severity, peak hour and a day × severity heatmap. | FP #9 | Implemented |
-| FR-4.4 | Admins and therapists can request an AI behavioural analysis of the student's incidents (minimum five); without the AI service only factual counts are shown. | FP #11 | Implemented |
+| FR-4.4 | Admins and the child's assigned teacher and therapists can request an AI behavioural analysis of the student's incidents (minimum five); without the AI service only factual counts are shown. | FP #11 | Implemented |
 | FR-4.5 | Parents are notified of incidents involving their child. | FP #8 | Implemented |
 
 ### 3.5 Care plan, IEP and progress
 | ID | Requirement | Source | Status |
 |---|---|---|---|
 | FR-5.1 | Therapists maintain care-plan goals with milestones; teachers and families view them. | FP #12 | Implemented |
-| FR-5.2 | The IEP Builder supports AI-drafted SMART goals, conflict review and immutable finalised versions. | FP #13–14 | Implemented |
+| FR-5.2 | The IEP Builder supports AI-drafted SMART goals, conflict review and immutable finalised versions. When the AI service is unavailable no goals are drafted (staff add goals manually); nothing is substituted. | FP #13–14 | Implemented |
 | FR-5.3 | Teachers record a measured mastery percentage (0–100) for active and mastered goals; the server validates it against the category (≥80 Achieved, ≥40 In Progress). | FP #16, WBS 3.5.2 | Implemented (v1.1) |
 | FR-5.4 | Progress is charted per goal over time against the 80 % mastery line, for staff and families. | FP #17, Charter obj. 3 | Implemented (v1.1) |
 | FR-5.5 | A decline below 80 % on a mastered goal raises an early regression alert for therapists and admins, who resolve it with a note or remedial goal. | FP #15 | Implemented |
@@ -164,7 +171,7 @@ private files; optional SMTP for email.
 | ID | Requirement | Source | Status |
 |---|---|---|---|
 | FR-10.1 | Admin dashboard with centre statistics, staff directory, student assignments, fees and CSV reports. | Plan | Implemented |
-| FR-10.2 | Every create/update/delete from the web app and the API, and every student-record view, is recorded with actor, role, action, target, student and time. | WBS 2.4.3 | Implemented (v1.1) |
+| FR-10.2 | Every create/update/delete from the web app and the API, every view of a child's records (FR-2.4), every document download, and every AI request that reads a child's records (logged by the API before the AI is called, without record content) is recorded with actor, role, action, target, student and time. This meets the Word SRS "comprehensive logs of all data access". | WBS 2.4.3 | Implemented (v1.2) |
 | FR-10.3 | Audit entries cannot be edited or deleted; only admins of the centre can read them; they can be filtered and exported to CSV. | WBS 2.4.3 | Implemented (v1.1) |
 
 ### 3.11 Mobile
@@ -179,6 +186,7 @@ private files; optional SMTP for email.
 |---|---|---|---|
 | FR-12.1 | In-app notifications for journals, incidents, care-plan/medical changes, IEP finalisation, sessions, reminders, messages, documents, missed doses and panic alerts, routed to the relevant page. | Plan | Implemented |
 | FR-12.2 | Notification failure never prevents the care record from being saved. | Plan | Implemented |
+| FR-12.3 | Optional device alerts (Web Push) for panic alerts and missed doses, even when the app is closed; each user turns them on per device, sign-out turns them off, and the lock-screen text names no child or medication. Off unless the server has VAPID keys. | Plan | Implemented (v1.2), optional |
 
 ---
 
@@ -187,15 +195,17 @@ private files; optional SMTP for email.
 | ID | Requirement | How it is met / status |
 |---|---|---|
 | NFR-1 Security — authorisation | Every read and write is checked against role, centre and child assignment at the database. | `firestore.rules`; emulator tests in `qa/`; backend `student_access` with unit tests |
-| NFR-2 Security — accounts | No self-approval; no account enumeration on login or password reset. | Rules + v1.1 login change |
+| NFR-2 Security — accounts | No self-registration or self-approval; no account enumeration on login or password reset; costly endpoints are rate limited per user. | Rules, `routers/accounts.py`, `rate_limit.py` |
 | NFR-3 Security — files | Private storage only; server-checked access; short-lived signed links; type checked from content. | `backend/routers/documents.py`, `progress_videos.py` |
 | NFR-4 Accountability | Append-only audit trail of changes and record views. | FR-10.2/10.3 |
 | NFR-5 Reliability | Background jobs are idempotent (deterministic ids / marker documents); real-time views show explicit error states. | Unit tests for medication monitor and reminders |
 | NFR-6 Data integrity | Optimistic version checks on care-plan and IEP edits; archive instead of delete. | Implemented |
-| NFR-7 Usability | Role-specific navigation; mobile layout; Lucide icons; plain-language messages. | Manual cases TC-P05, TC-C01 |
-| NFR-8 Performance | Typical list pages load within 2 s on a 4G connection for a centre of ≤200 students. | **Not yet measured** — see `docs/DEPLOYMENT.md` §6 |
-| NFR-9 Availability | Firebase managed services; backend restart-safe. | Hosting not yet provisioned |
+| NFR-7 Usability and accessibility | Role-specific navigation; mobile layout; Lucide icons; plain-language messages; WCAG 2.1 AA: every control named, 4.5:1 text contrast, visible keyboard focus, dialogs usable by keyboard. | Manual cases TC-P05, TC-C01; axe audit of 25 page states with 0 findings and a keyboard-only pass (`docs/TEST_RESULTS.md` §6.3) |
+| NFR-8 Performance | Typical list pages load within 2–3 s on a 4G connection for a centre of ≤200 students; the API serves 1,000 concurrent users. | **Partial.** On slow 4G with 4× CPU slowdown, 8 of 16 page states are ready within 3 s; daily care takes ~4.9 s. Most of that time is round trips to the US-hosted development database, which the Doha move removes. Re-measure after Phase 3.4. API load script ready for staging (`docs/TEST_RESULTS.md` §6.1). |
+| NFR-9 Availability | Firebase managed services; backend restart-safe; background jobs run in a separate worker whose `/health` reports a stalled job. | Containers and worker built and tested in CI; hosting not yet provisioned (needs the Blaze plan) |
 | NFR-10 Privacy | Minimum data per role; no secrets in the browser; synthetic data in tests. | Implemented; formal privacy review pending |
+| NFR-11 AI safety | AI prompts are de-identified (no name or date of birth) and built only from server-read records; record text is marked as untrusted data; model output is validated and rejected rather than repaired; every AI result is a draft for staff review. | `backend/tests/test_ai_safety.py` |
+| NFR-12 Emergency latency | A panic alert reaches every eligible staff member's screen in under 5 seconds. | Emulator: 20 / 20 trials, p50 109 ms, max 304 ms (`backend/measure_panic_latency.py`). Hosted run pending Phase 4.5. |
 
 ---
 
@@ -206,7 +216,8 @@ private files; optional SMTP for email.
 `notifications`, `invoices`, `payments`, `teletherapySessions`, `therapySessions`,
 `homePlanActivities`, `homePlanLogs`, `homePlanMessages`, `milestoneObservations`,
 `regressionAlerts`, `careMessages`, `studentDocuments`, `auditLogs`, `appointmentReminders`
-(server-only), `regressionState` (server-only). Child records carry `studentId`, `centerId` and
+(server-only), `regressionState` (server-only), `onlinePayments` (server-only),
+`pushSubscriptions` (server-only). Child records carry `studentId`, `centerId` and
 `parentId`; students carry `teacherId`, `therapistIds` and `caregiverIds`.
 
 ## 6. Compliance statement

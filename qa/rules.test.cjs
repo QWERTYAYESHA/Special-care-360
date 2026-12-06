@@ -81,6 +81,8 @@ test('forged UID, role and approval cannot be written through self-service', asy
   await assertSucceeds(updateDoc(doc(dbOf('t1'), 'users/t1'), {name:'New name'}));
   await assertFails(setDoc(doc(dbOf('new'), 'users/new'), {uid:'p1', role:'parent', status:'pending', centerId:'c1'}));
   await assertFails(setDoc(doc(dbOf('new'), 'users/new'), {uid:'new', role:'parent', status:'pending', centerId:'missing'}));
+  // Self-registration is closed: even a well-formed pending profile for oneself is refused.
+  await assertFails(setDoc(doc(dbOf('new'), 'users/new'), {uid:'new', role:'parent', status:'pending', centerId:'c1'}));
   await assertFails(updateDoc(doc(dbOf('a1'), 'users/a2'), {centerId:'c1', status:'approved'}));
   await assertFails(deleteDoc(doc(dbOf('a1'), 'users/t1')));
 });
@@ -194,7 +196,8 @@ test('caregivers see only linked children and stay read-only on clinical records
   await assertFails(updateDoc(doc(dbOf('a1'), 'students/s3'), { caregiverIds: ['t1'] }));
   await assertSucceeds(updateDoc(doc(dbOf('a1'), 'students/s3'), { caregiverIds: ['g1', 'g2'] }));
   await assertSucceeds(getDoc(doc(dbOf('g2'), 'students/s3')));
-  await assertSucceeds(setDoc(doc(dbOf('newcg'), 'users/newcg'), { uid: 'newcg', role: 'caregiver', status: 'pending', centerId: 'c1' }));
+  // Caregivers are created by an admin through the API, never self-registered.
+  await assertFails(setDoc(doc(dbOf('newcg'), 'users/newcg'), { uid: 'newcg', role: 'caregiver', status: 'pending', centerId: 'c1' }));
 });
 
 test('care-team messages are append-only and limited to the child\'s team', async () => {

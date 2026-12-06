@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, query, where, onSnapshot, orderBy } from "firebase/firestore";
+import { collection, query, where, onSnapshot, orderBy, limit } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { panicDb, studentsDb, scopeOf } from "@/lib/firestore-api";
 import { PanicAlert } from "@/types";
@@ -26,6 +26,13 @@ export default function AlertsPage() {
   const [studentNames, setStudentNames] = useState<Record<string, string>>({});
   const [resolving, setResolving] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "active" | "resolved">("all");
+  // History is paged; active alerts always load in full (a separate listener),
+  // so an emergency can never fall off the end of a page.
+  const PAGE = 50;
+  const [pageSize, setPageSize] = useState(PAGE);
+  const [hasMore, setHasMore] = useState(false);
+  const [activeAlerts, setActiveAlerts] = useState<PanicAlert[]>([]);
+  const [activeError, setActiveError] = useState(false);
 
   // Load student names for display
   useEffect(() => {
@@ -45,11 +52,13 @@ export default function AlertsPage() {
       const q = query(
         collection(db, "panicAlerts"),
         where("centerId", "==", centerId),
-        orderBy("timestamp", "desc")
+        orderBy("timestamp", "desc"),
+        limit(pageSize)
       );
       const unsub = onSnapshot(q, (snap) => {
         setLoadError(false);
         setLoading(false);
+        setHasMore(snap.size === pageSize);
         setAlerts(snap.docs.map(d => ({ id: d.id, ...d.data() } as PanicAlert)));
       }, (err) => {
         console.error("Failed to load alerts:", err);
@@ -63,6 +72,23 @@ export default function AlertsPage() {
       setLoadError(true);
       setLoading(false);
     }
+  }, [profile, pageSize]);
+
+  useEffect(() => {
+    if (!profile) return;
+    const q = query(
+      collection(db, "panicAlerts"),
+      where("centerId", "==", profile.centerId ?? "center-001"),
+      where("status", "==", "active"),
+      orderBy("timestamp", "desc")
+    );
+    return onSnapshot(q, (snap) => {
+      setActiveError(false);
+      setActiveAlerts(snap.docs.map(d => ({ id: d.id, ...d.data() } as PanicAlert)));
+    }, (err) => {
+      console.error("Failed to load active alerts:", err);
+      setActiveError(true);
+    });
   }, [profile]);
 
   const handleResolve = async (alertId: string) => {
@@ -78,8 +104,11 @@ export default function AlertsPage() {
     setResolving(null);
   };
 
-  const filtered = alerts.filter(a => filter === "all" ? true : a.status === filter);
-  const activeCount = alerts.filter(a => a.status === "active").length;
+  // Active alerts first (complete), then the loaded page of history.
+  const merged = [...activeAlerts, ...alerts.filter(a => !activeAlerts.some(active => active.id === a.id))]
+    .sort((a, b) => (b.timestamp ?? "").localeCompare(a.timestamp ?? ""));
+  const filtered = merged.filter(a => filter === "all" ? true : a.status === filter);
+  const activeCount = activeAlerts.length;
 
   const EMERGENCY_ICONS: Record<string, React.ComponentType<{ size?: number; className?: string; style?: React.CSSProperties }>> = {
     Seizure: Zap,
@@ -121,7 +150,7 @@ export default function AlertsPage() {
       </div>
 
       {/* Alert cards */}
-      {loadError ? <div role="alert" className="glass-card" style={{ padding: 24, color: "var(--danger)" }}>Emergency monitoring is unavailable. Alert status is unknown. Contact staff directly and restore the connection.</div> : loading ? <p>Connecting to emergency monitoring…</p> : filtered.length === 0 ? (
+      {loadError || activeError ? <div role="alert" className="glass-card" style={{ padding: 24, color: "var(--danger)" }}>Emergency monitoring is unavailable. Alert status is unknown. Contact staff directly and restore the connection.</div> : loading ? <p>Connecting to emergency monitoring…</p> : filtered.length === 0 ? (
         <div className="glass-card" style={{ padding: "60px", textAlign: "center" }}>
           <div style={{ display: "flex", justifyContent: "center", color: "var(--success)", marginBottom: "16px" }}><CheckCircle size={52} /></div>
           <h2 style={{ margin: 0, color: "var(--primary-dark)" }}>No {filter !== "all" ? filter : ""} alerts</h2>
@@ -209,6 +238,12 @@ export default function AlertsPage() {
               </div>
             );
           })}
+          {hasMore && filter !== "active" && (
+            <button type="button" className="btn-ghost" onClick={() => setPageSize(size => size + PAGE)}
+              style={{ alignSelf: "center", padding: "10px 18px", fontSize: "0.85rem" }}>
+              Load older alerts
+            </button>
+          )}
         </div>
       )}
     </div>

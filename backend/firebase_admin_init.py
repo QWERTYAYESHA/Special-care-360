@@ -217,17 +217,48 @@ class MockFirestoreClient:
 
 # ─── Firebase Init & Auth helper ───────────────────────────────────────────────
 
+def mock_mode_forbidden() -> bool:
+    """True when the process looks like a deployment rather than a developer machine:
+    ENVIRONMENT=production, or running on Cloud Run (K_SERVICE), Render or Railway."""
+    if os.getenv("ENVIRONMENT", "").strip().lower() in ("production", "prod"):
+        return True
+    return any(os.getenv(name) for name in ("K_SERVICE", "RENDER", "RAILWAY_ENVIRONMENT"))
+
+
+_uses_adc = False
+
+
+def uses_application_default_credentials() -> bool:
+    """True when running on the platform's identity (no key file), e.g. Cloud Run."""
+    return _uses_adc
+
+
 def init_firebase():
     """
-    Initialize Firebase Admin SDK using serviceAccountKey.json.
-    Falls back to local mock database client if credentials file is missing.
+    Initialize the Firebase Admin SDK.
+
+    Credentials, in order: FIREBASE_CREDENTIALS=adc (the platform's service
+    identity, recommended on Cloud Run: no key file to leak); the key file at
+    FIREBASE_SERVICE_ACCOUNT_PATH or backend/serviceAccountKey.json; otherwise
+    the local mock database, only with ALLOW_LOCAL_MOCK=true off-production.
     """
-    global _app, _placeholder_mode, _mock_db
+    global _app, _placeholder_mode, _mock_db, _uses_adc
 
     if _app is not None or _placeholder_mode:
         return _app
 
-    key_path = os.path.join(
+    if os.getenv("FIREBASE_CREDENTIALS", "").strip().lower() == "adc":
+        try:
+            project = os.getenv("FIREBASE_PROJECT_ID") or os.getenv("GOOGLE_CLOUD_PROJECT")
+            _app = firebase_admin.initialize_app(credentials.ApplicationDefault(),
+                                                 {"projectId": project} if project else None)
+            _uses_adc = True
+            logging.info("[Firebase] Initialized with application default credentials.")
+            return _app
+        except Exception as e:
+            raise RuntimeError("Firebase application default credentials failed") from e
+
+    key_path = os.getenv("FIREBASE_SERVICE_ACCOUNT_PATH", "").strip() or os.path.join(
         os.path.dirname(__file__),
         "serviceAccountKey.json"
     )
@@ -235,6 +266,9 @@ def init_firebase():
     if not os.path.exists(key_path):
         if os.getenv("ALLOW_LOCAL_MOCK", "").lower() != "true":
             raise RuntimeError("Firebase credentials missing. Production cannot use mock mode.")
+        if mock_mode_forbidden():
+            # Mock mode accepts unsigned tokens; it must never serve real users.
+            raise RuntimeError("ALLOW_LOCAL_MOCK is set in a production environment. Remove it and provide credentials.")
         logging.warning("\n"
             "┌──────────────────────────────────────────────────────────────┐\n"
             "│ [Firebase] serviceAccountKey.json NOT found!                 │\n"
@@ -278,7 +312,17 @@ def get_db():
             _mock_db = MockFirestoreClient()
         return _mock_db
 
-    return firestore.client(app=_app)
+    return firestore.client(app=_app, database_id=database_id())
+
+
+def database_id() -> str:
+    """The Firestore database the API uses: FIRESTORE_DATABASE, or "(default)".
+
+    The live data is in the named database `care360-doha` (me-central1, Doha);
+    `(default)` in nam5 is the pre-migration copy. Must match the frontend's
+    NEXT_PUBLIC_FIRESTORE_DATABASE, or the API and the app read different data.
+    """
+    return os.getenv("FIRESTORE_DATABASE", "").strip() or "(default)"
 
 def verify_token(token: str) -> dict:
     """Verify Firebase ID token and return decoded claims (with mock support)"""

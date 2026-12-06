@@ -18,6 +18,7 @@ import {
 
   FileText
 } from "lucide-react";
+import { useStudentViewAudit } from "@/lib/use-view-audit";
 
 interface Invoice {
   studentId: string;
@@ -49,6 +50,7 @@ export default function ParentFeesPage() {
   
   const [children, setChildren] = useState<StudentDoc[]>([]);
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
+  useStudentViewAudit(selectedChildId, children.find(c => c.id === selectedChildId)?.name, "fees");
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -291,7 +293,7 @@ export default function ParentFeesPage() {
                 borderRadius: "10px",
                 border: "none",
                 cursor: "pointer",
-                background: selectedChildId === c.id ? "var(--accent-teal)" : "rgba(255,255,255,0.4)",
+                background: selectedChildId === c.id ? "var(--accent-teal-strong)" : "rgba(255,255,255,0.4)",
                 color: selectedChildId === c.id ? "white" : "var(--text-primary)",
                 fontWeight: 600,
                 fontSize: "0.88rem",

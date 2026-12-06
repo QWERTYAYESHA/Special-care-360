@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { AuthProvider } from "@/lib/auth-context";
 import { Toaster } from "react-hot-toast";
 import PwaSetup from "@/components/layout/PwaSetup";
+import ModalKeyboardSupport from "@/components/layout/ModalKeyboardSupport";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -34,6 +35,7 @@ export default function RootLayout({
         <AuthProvider>
           {children}
           <PwaSetup />
+          <ModalKeyboardSupport />
           <Toaster
             position="top-right"
             toastOptions={{

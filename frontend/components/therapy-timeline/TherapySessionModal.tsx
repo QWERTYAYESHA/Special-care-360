@@ -422,7 +422,7 @@ export default function TherapySessionModal({
               <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, color: "var(--primary-dark)", marginBottom: "6px" }}>
                 Location
               </label>
-              <input
+              <input aria-label="Location"
                 type="text"
                 className="glass-input"
                 placeholder={sessionType === "Tele-Therapy" ? "Virtual Meeting Room" : "e.g. Speech Lab 201"}
@@ -436,7 +436,7 @@ export default function TherapySessionModal({
               <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, color: "var(--primary-dark)", marginBottom: "6px" }}>
                 Status
               </label>
-              <select
+              <select aria-label="Status"
                 className="glass-input"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as TherapySessionStatus)}
@@ -457,7 +457,7 @@ export default function TherapySessionModal({
               <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, color: "var(--primary-dark)", marginBottom: "6px" }}>
                 Repeat Session
               </label>
-              <select
+              <select aria-label="Repeat Session"
                 className="glass-input"
                 value={repeatRule}
                 onChange={(e) => setRepeatRule(e.target.value)}
@@ -476,7 +476,7 @@ export default function TherapySessionModal({
             <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, color: "var(--primary-dark)", marginBottom: "6px" }}>
               Clinical Notes / Objectives
             </label>
-            <textarea
+            <textarea aria-label="Clinical Notes / Objectives"
               className="glass-input"
               rows={3}
               placeholder="e.g. Focus on verbal vocalizations, fine motor skills, or sensory soothing..."

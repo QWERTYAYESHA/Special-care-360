@@ -128,7 +128,7 @@ export default function TherapyFilters({
             <label style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--text-secondary)", display: "block", marginBottom: "4px" }}>
               Student
             </label>
-            <select
+            <select aria-label="Student"
               value={selectedStudent}
               onChange={(e) => onStudentChange(e.target.value)}
               className="glass-input"
@@ -150,7 +150,7 @@ export default function TherapyFilters({
             <label style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--text-secondary)", display: "block", marginBottom: "4px" }}>
               Therapist
             </label>
-            <select
+            <select aria-label="Therapist"
               value={selectedTherapist}
               onChange={(e) => onTherapistChange(e.target.value)}
               className="glass-input"
@@ -171,7 +171,7 @@ export default function TherapyFilters({
           <label style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--text-secondary)", display: "block", marginBottom: "4px" }}>
             Therapy Type
           </label>
-          <select
+          <select aria-label="Therapy Type"
             value={selectedTherapyType}
             onChange={(e) => onTherapyTypeChange(e.target.value)}
             className="glass-input"
@@ -191,7 +191,7 @@ export default function TherapyFilters({
           <label style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--text-secondary)", display: "block", marginBottom: "4px" }}>
             Session Status
           </label>
-          <select
+          <select aria-label="Session Status"
             value={selectedStatus}
             onChange={(e) => onStatusChange(e.target.value)}
             className="glass-input"

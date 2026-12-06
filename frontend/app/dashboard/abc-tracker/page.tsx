@@ -12,6 +12,7 @@ import { useAuth } from "@/lib/auth-context";
 import toast from "react-hot-toast";
 import ReactMarkdown from "react-markdown";
 import { Sparkles, BarChart2, TrendingUp, Search, Zap, BrainCircuit, Lightbulb, ClipboardList, Save, X, Filter, MapPin, Ear, Clock } from "lucide-react";
+import { useStudentViewAudit } from "@/lib/use-view-audit";
 
 const NO_FILTERS = { from: "", to: "", timeOfDay: "", location: "", sensory: "" };
 
@@ -19,6 +20,7 @@ export default function ABCTrackerPage() {
   const { profile, getIdToken } = useAuth();
   const [students, setStudents] = useState<{ id: string; name: string; parentId?: string }[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<{ id: string; name: string } | null>(null);
+  useStudentViewAudit(selectedStudent?.id, selectedStudent?.name, "abc-tracker");
   const [incidents, setIncidents] = useState<ABCIncident[]>([]);
   // Filters belong to the student they were set for, so switching child
   // starts from a clean slate without resetting state inside an effect.
@@ -144,7 +146,7 @@ export default function ABCTrackerPage() {
       {/* Header */}
       <div className="glass-card" style={{ padding: "16px 24px", marginBottom: "24px", display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
         <div>
-          <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "4px", textTransform: "uppercase" }}>Student</label>
+          <label htmlFor={students.length > 1 ? "abc-student-select" : undefined} style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "4px", textTransform: "uppercase" }}>Student</label>
           {students.length > 1 ? (
             <select id="abc-student-select" className="glass-input" style={{ minWidth: "180px" }}
               value={selectedStudent.id}

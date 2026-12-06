@@ -9,6 +9,7 @@ import {
   ACCEPTED_DOCUMENTS, DOCUMENT_CATEGORIES, MAX_DOCUMENT_BYTES, documentsDb, type StudentDocument,
 } from "@/lib/documents-api";
 import ProgressReport from "@/components/documents/ProgressReport";
+import { useStudentViewAudit } from "@/lib/use-view-audit";
 
 function size(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -20,6 +21,7 @@ export default function DocumentsPage() {
   const { profile } = useAuth();
   const [students, setStudents] = useState<StudentDoc[] | null>(null);
   const [selectedId, setSelectedId] = useState("");
+  useStudentViewAudit(selectedId, students?.find(s => s.id === selectedId)?.name, "documents");
   const [documents, setDocuments] = useState<StudentDocument[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);

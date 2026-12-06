@@ -1,6 +1,6 @@
 # Special Care 360 — User Acceptance Test Plan
 
-Version 1.1 · 21 November 2026 · Status: **ready to run — not yet executed**
+Version 1.2 · 2 December 2026 · Status: **ready to run — not yet executed**
 
 UAT confirms with real representatives of each user group that the system supports their work.
 It cannot be completed by the development team alone. This plan, the scenarios and the sign-off
@@ -41,7 +41,7 @@ Each scenario maps to manual test cases in `special_care_360_testing/Special_Car
 
 | ID | Scenario (task given to the participant) | Role | Test cases | Acceptance criterion |
 |---|---|---|---|---|
-| S1 | "Approve the new teacher and assign them to Ali; link Ali's grandmother as caregiver." | Admin | TC-A10, TC-A15 | Done unaided in ≤5 min |
+| S1 | "Create an account for the new teacher and assign them to Ali; link Ali's grandmother as caregiver." | Admin | TC-A10, TC-A15 | Done unaided in ≤5 min; new teacher can log in |
 | S2 | "Enrol a new child whose sibling is already at the centre." | Admin | TC-A04, TC-A11 | Existing parent reused, no duplicate account |
 | S3 | "Record today's lunch, mood and notes for Ali." | Teacher | TC-T01 | Parent receives the notification |
 | S4 | "Log the incident you just saw (role-play card) including what in the room set it off." | Teacher | TC-T02 | All fields incl. sensory factors saved |
@@ -55,6 +55,13 @@ Each scenario maps to manual test cases in `special_care_360_testing/Special_Car
 | S12 | "Install the app on your phone and check how today went for your child." | Parent | TC-P05 | Installed; digest read without help |
 | S13 | "Print a progress report for the last three months." | Parent | TC-P03 | PDF produced |
 | S14 | "Pay this month's invoice by bank transfer." | Parent | TC-P04 | Reference submitted; admin confirms |
+| S15 | "You have forgotten your password. Get back into the app." Then: "Try to create a new account for yourself." | Parent | TC-P06 | Reset email received and used; no sign-up option exists, participant is told to ask the centre |
+| S16 | "Ask the system to analyse Ali's recent behaviour incidents, then decide what to keep." | Therapist | TC-TH06 | Result labelled as a draft for review; participant edits or rejects it; with fewer than five incidents only counts are shown |
+| S17 | "Ali's mother has a new account. Make her Ali's parent." | Admin | TC-A16 | She sees Ali's records; the previous parent no longer does |
+| S18 | "Find out who looked at Ali's records this week, and which AI requests were made." | Admin | TC-A17 | Correct view and AI entries found in the audit log |
+| S19 | "Turn on device alerts on your phone and lock it." (staff then raise a test alert on a synthetic child) | Admin + staff | TC-A18 | Lock-screen alert arrives within 10 s and names no child; turning alerts off or signing out stops them |
+| S20 | "Pay this month's invoice online." (once Safepay keys are configured) | Parent | TC-P07 | Payment confirmed by the server; invoice shows paid; no card data stored by the centre |
+| S21 | "Using only the keyboard, log in and add a note to today's journal." | Any (one participant who relies on the keyboard or a screen reader, if available) | TC-C03 | Task completed without a mouse; focus always visible |
 
 ## 6. Measures
 For every scenario record: completed (yes / with help / no), time taken, errors made, and the
@@ -86,6 +93,13 @@ scenario re-run in session 5.
 | S12 | | | | | | |
 | S13 | | | | | | |
 | S14 | | | | | | |
+| S15 | | | | | | |
+| S16 | | | | | | |
+| S17 | | | | | | |
+| S18 | | | | | | |
+| S19 | | | | | | |
+| S20 | | | | | | |
+| S21 | | | | | | |
 
 SUS mean: ______ Open High defects: ______
 

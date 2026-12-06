@@ -20,6 +20,7 @@ from starlette.concurrency import run_in_threadpool
 
 from firebase_admin_init import get_db, is_placeholder_mode
 from middleware.auth_middleware import get_current_user, require_role
+from rate_limit import rate_limited
 from middleware.student_access import authorize_student, valid_id
 from audit import record_audit
 import file_storage
@@ -132,12 +133,12 @@ def list_videos(student_id: str, activity_id: str, user=Depends(get_current_user
 @router.post("/{student_id}/{activity_id}", status_code=201)
 async def upload_video(student_id: str, activity_id: str, request: Request,
                        background_tasks: BackgroundTasks, allow_ai: bool = Query(False),
-                       user=Depends(get_current_user)):
+                       user=Depends(rate_limited("upload"))):
     db, student, activity = await run_in_threadpool(scope, student_id, activity_id, user)
     if not activity.get("active"):
         raise HTTPException(409, "This activity is archived.")
     # Fail fast, before receiving up to 250 MB, if storage is not configured.
-    await run_in_threadpool(file_storage._bucket)
+    await run_in_threadpool(file_storage.ensure_configured)
     if not UPLOAD_SLOTS.acquire(blocking=False):
         raise HTTPException(429, "Video uploads are busy. Try again shortly.")
     try:
@@ -320,7 +321,7 @@ def process_ai_clip_background(student_id, activity_id, clip_id):
 
 
 @router.post("/{student_id}/{activity_id}/{clip_id}/summary")
-def summarize(student_id: str, activity_id: str, clip_id: str, user=Depends(get_current_user)):
+def summarize(student_id: str, activity_id: str, clip_id: str, user=Depends(rate_limited("ai"))):
     require_role(user, ["therapist"])
     ref, data = get_clip(student_id, activity_id, clip_id, user)
     if not data.get("allowAi"):

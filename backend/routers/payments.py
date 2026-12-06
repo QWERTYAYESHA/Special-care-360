@@ -34,6 +34,7 @@ from pydantic import BaseModel, Field
 from audit import record_audit
 from firebase_admin_init import get_db, is_placeholder_mode
 from middleware.auth_middleware import get_current_user, require_role
+from rate_limit import rate_limited
 from middleware.student_access import valid_id
 
 router = APIRouter(prefix="/api/payments", tags=["payments"])
@@ -139,7 +140,7 @@ def config(user=Depends(get_current_user)):
 
 
 @router.post("/safepay/checkout")
-def create_checkout(body: CheckoutRequest, user=Depends(get_current_user)):
+def create_checkout(body: CheckoutRequest, user=Depends(rate_limited("payment"))):
     require_role(user, ["parent"])
     cfg = settings()
     if is_placeholder_mode():
@@ -248,7 +249,7 @@ def notify_admins(db, session: dict, title: str, message: str) -> None:
 
 
 @router.post("/safepay/confirm")
-def confirm(body: ConfirmRequest, user=Depends(get_current_user)):
+def confirm(body: ConfirmRequest, user=Depends(rate_limited("payment"))):
     require_role(user, ["parent", "admin"])
     cfg = settings()
     db = get_db()

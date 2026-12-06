@@ -52,7 +52,7 @@ def save_observation(db, body, user):
     score = body.masteryPercent if body.masteryPercent is not None else CATEGORY_SCORE[body.observedStatus]
     user_center = (user.get("centerId") or "").strip()
     body_center = (body.centerId or "").strip()
-    if body_center and user_center and body_center != user_center and user_center not in ("center-001", "demo-center-001") and body_center not in ("center-001", "demo-center-001"):
+    if body_center and user_center and body_center != user_center:
         raise HTTPException(403, "Centre mismatch")
     now = datetime.now(timezone.utc).isoformat()
     student_ref = db.collection("students").document(body.studentId)
@@ -179,46 +179,29 @@ def get_alerts(
     unresolvedOnly: bool = False,
     user: dict = Depends(get_current_user),
 ):
-    require_role(user, ["admin", "therapist", "teacher", "parent", "caregiver"])
+    """Alerts the caller may see: their centre (staff) or their own children (parent).
+
+    The scope comes from the caller's profile, never from the query string; the
+    filters can only narrow it. This used to stream every centre's alerts and
+    filter by the optional parameters, so omitting them returned everything.
+    """
+    require_role(user, ["admin", "therapist", "teacher", "parent"])
     db = get_db()
-    user_center = (user.get("centerId") or "").strip()
-
-    # Centre is server-owned; any requested centre mismatch is denied.
-    if centerId is not None and centerId != user_center:
+    if centerId and centerId != user.get("centerId"):
         raise HTTPException(403, "Centre mismatch")
-
-    # Student filter (if provided) must be an authorized, same-centre student.
-    if studentId is not None:
-        student = authorize_student(studentId, user, db)
-        if (student.get("centerId") or "").strip() != user_center:
-            raise HTTPException(403, "Centre mismatch")
-
+    if studentId:
+        authorize_student(studentId, user, db)
+    query = db.collection("regressionAlerts")
+    if user["role"] == "parent":
+        query = query.where("parentId", "==", user["uid"])
+    else:
+        query = query.where("centerId", "==", user["centerId"])
+    if studentId:
+        query = query.where("studentId", "==", studentId)
     results = []
-    authorized_students: dict[str, dict | None] = {}
-    col = db.collection("regressionAlerts")
-    for doc in col.stream():
+    for doc in query.stream():
         data = doc.to_dict() or {}
-        data["id"] = doc.id
-        alert_center = (data.get("centerId") or "").strip()
-        if alert_center != user_center:
-            continue
-        if studentId and data.get("studentId") != studentId:
-            continue
         if unresolvedOnly and data.get("resolved") is True:
             continue
-        # Parents/caregivers only receive alerts for linked children.
-        if user.get("role") in ("parent", "caregiver"):
-            alert_student_id = data.get("studentId")
-            if not isinstance(alert_student_id, str) or not alert_student_id.strip():
-                continue
-            if alert_student_id not in authorized_students:
-                try:
-                    s = authorize_student(alert_student_id, user, db)
-                except HTTPException:
-                    s = None
-                authorized_students[alert_student_id] = s
-            s = authorized_students[alert_student_id]
-            if not s or (s.get("centerId") or "").strip() != user_center:
-                continue
-        results.append(data)
+        results.append({**data, "id": doc.id})
     return results

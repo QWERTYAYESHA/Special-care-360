@@ -70,3 +70,42 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+// Optional device alerts (backend/push.py). The payload names the event and
+// place only; details are fetched after sign-in, never carried in the push.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = {};
+  }
+  const tag = typeof data.tag === "string" ? data.tag : "care360";
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Special Care 360", {
+      body: data.body || "",
+      tag,
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      data: { url: typeof data.url === "string" ? data.url : "/dashboard" },
+      // An emergency stays on screen until someone acts on it.
+      requireInteraction: tag.startsWith("panic-"),
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || "/dashboard", self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      for (const client of windows) {
+        if (new URL(client.url).origin === target.origin && "focus" in client) {
+          return client.navigate(target.href).then((c) => (c || client).focus());
+        }
+      }
+      return self.clients.openWindow(target.href);
+    }),
+  );
+});

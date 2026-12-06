@@ -34,12 +34,8 @@ import {
   DocumentReference,
   DocumentSnapshot,
   Transaction,
-  getFirestore,
 } from "firebase/firestore";
-import { initializeApp, deleteApp } from "firebase/app";
-import { getAuth, createUserWithEmailAndPassword, signOut } from "firebase/auth";
-import { auth, db, connectSecondaryEmulators } from "./firebase";
-import { firebaseConfig } from "./firebase-config";
+import { auth, db } from "./firebase";
 import { v4 as uuidv4 } from "uuid";
 import { confirmWithin } from "./workflow-state";
 import { instrument } from "./audit";
@@ -705,6 +701,23 @@ export const notificationsDb = {
 
 // ─── Admin ────────────────────────────────────────────────────────────────────
 
+/** Admin-only API call with the caller's ID token; surfaces the API's detail message. */
+async function adminApi<T>(method: "POST" | "PUT", path: string, payload: unknown, fallback: string): Promise<T> {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Sign in again to continue.");
+  const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}${path}`, {
+    method,
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
+    body: JSON.stringify(payload),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detail = Array.isArray(body.detail) ? body.detail[0]?.msg : body.detail;
+    throw new Error(detail || fallback);
+  }
+  return body as T;
+}
+
 export const adminDb = {
   listPendingUsers: async (centerId: string) => {
     const snap = await getDocs(
@@ -721,104 +734,37 @@ export const adminDb = {
     await updateDoc(doc(db, "users", uid), { status: "approved" });
   },
 
-  createParentAccount: async ({
-    name,
-    email,
-    password,
-    centerId,
-  }: {
-    name: string;
-    email: string;
-    password: string;
-    centerId: string;
-  }): Promise<{ id: string; name: string; email: string }> => {
-    // Ensure the center document exists in Firestore so that registration rules succeed
-    const centerRef = doc(db, "centers", centerId);
-    try {
-      const centerSnap = await getDoc(centerRef);
-      if (!centerSnap.exists()) {
-        await setDoc(centerRef, { centerId, name: "Special Care 360", createdAt: serverTimestamp() }, { merge: true });
-      }
-    } catch (e) {
-      console.warn("Could not check/create center doc:", e);
-    }
-
-    // Use a secondary Firebase app so the admin's active session is never disturbed
-    const secondaryAppName = `parent-creator-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
-    const secondaryApp = initializeApp(firebaseConfig, secondaryAppName);
-    try {
-      const secondaryAuth = getAuth(secondaryApp);
-      const secondaryDb = getFirestore(secondaryApp);
-      connectSecondaryEmulators(secondaryAuth, secondaryDb);
-
-      const cred = await createUserWithEmailAndPassword(secondaryAuth, email.trim(), password);
-      const newUid = cred.user.uid;
-
-      // Create the pending profile as the new user (passes firestore.rules self-registration check)
-      await setDoc(doc(secondaryDb, "users", newUid), {
-        uid: newUid,
-        name: name.trim(),
-        email: email.trim(),
-        role: "parent",
-        centerId,
-        status: "pending",
-        createdAt: serverTimestamp(),
-      });
-
-      await signOut(secondaryAuth);
-
-      // Approve the account immediately via the admin's session
-      await updateDoc(doc(db, "users", newUid), {
-        status: "approved",
-      });
-
-      return {
-        id: newUid,
-        name: name.trim(),
-        email: email.trim(),
-      };
-    } finally {
-      await deleteApp(secondaryApp).catch(() => {});
-    }
-  },
-
-  createStaffAccount: async ({
-    name, email, password, role, subRole, centerId,
-  }: {
+  /**
+   * Creates a login and an approved profile in the admin's own centre. Done by
+   * the API with the Admin SDK: the Firestore rules refuse every client-side
+   * profile create, and the API removes the login again if the profile fails.
+   */
+  createUserAccount: async (input: {
     name: string; email: string; password: string;
-    role: "teacher" | "therapist" | "admin"; subRole: string; centerId: string;
-  }): Promise<{ id: string; name: string; email: string }> => {
-    const secondaryAppName = `staff-creator-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
-    const secondaryApp = initializeApp(firebaseConfig, secondaryAppName);
-    try {
-      const secondaryAuth = getAuth(secondaryApp);
-      const secondaryDb = getFirestore(secondaryApp);
-      connectSecondaryEmulators(secondaryAuth, secondaryDb);
+    role: "admin" | "teacher" | "therapist" | "parent" | "caregiver"; subRole?: string;
+  }): Promise<{ id: string; name: string; email: string; role: string }> =>
+    adminApi("POST", "/api/admin/users", { ...input, name: input.name.trim(), email: input.email.trim() },
+      "Could not create the account. Check that the backend is running."),
 
-      const cred = await createUserWithEmailAndPassword(secondaryAuth, email.trim(), password);
-      const newUid = cred.user.uid;
+  /**
+   * Link (or replace) a student's parent. The API rewrites parentId on the
+   * student and every one of the child's records, which the rules require and
+   * the browser cannot do.
+   */
+  linkParent: async (studentId: string, parentId: string): Promise<{ recordsUpdated: number }> =>
+    adminApi("PUT", `/api/admin/students/${encodeURIComponent(studentId)}/parent`, { parentId },
+      "Could not link the parent. Check that the backend is running."),
 
-      await setDoc(doc(secondaryDb, "users", newUid), {
-        uid: newUid,
-        name: name.trim(),
-        email: email.trim(),
-        role,
-        subRole,
-        centerId,
-        status: "pending",
-        createdAt: serverTimestamp(),
-      });
+  createParentAccount: async ({ name, email, password }: {
+    name: string; email: string; password: string; centerId?: string;
+  }): Promise<{ id: string; name: string; email: string }> =>
+    adminDb.createUserAccount({ name, email, password, role: "parent" }),
 
-      await signOut(secondaryAuth);
-
-      // Approve immediately via admin session
-      await updateDoc(doc(db, "users", newUid), { status: "approved" });
-
-      return { id: newUid, name: name.trim(), email: email.trim() };
-    } finally {
-      await deleteApp(secondaryApp).catch(() => {});
-    }
-  },
+  createStaffAccount: async ({ name, email, password, role, subRole }: {
+    name: string; email: string; password: string;
+    role: "teacher" | "therapist" | "admin" | "caregiver"; subRole?: string; centerId?: string;
+  }): Promise<{ id: string; name: string; email: string }> =>
+    adminDb.createUserAccount({ name, email, password, role, subRole }),
 
   listAllUsers: async (centerId: string) => {
     const snap = await getDocs(
@@ -1531,16 +1477,6 @@ export const regressionDb = {
     }
   },
 
-  /** Fetch ALL regression alerts (resolved + unresolved) for a centre */
-  listAll: async (centerId: string): Promise<RegressionAlertDoc[]> => {
-    const snap = await getDocs(
-      query(
-        collection(db, "regressionAlerts"),
-        where("centerId", "==", centerId),
-      )
-    );
-    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<RegressionAlertDoc, "id">), createdAt: firestoreDate(d.data().createdAt) })).sort((a, b) => firestoreDate(b.createdAt).localeCompare(firestoreDate(a.createdAt)));
-  },
 };
 
 // ─── Milestone Observations (Teacher logging) ─────────────────────────────────
@@ -1662,8 +1598,6 @@ instrument(panicDb, {
 
 instrument(adminDb, {
   approveUser: ([uid]) => ({ action: "user.approve", targetType: "user", targetId: uid, summary: "Approved account" }),
-  createParentAccount: ([input]) => ({ action: "user.create.parent", targetType: "user", summary: `Created parent account for ${str((input as Rec).email)}` }),
-  createStaffAccount: ([input]) => ({ action: "user.create.staff", targetType: "user", summary: `Created ${str((input as Rec).role)} account for ${str((input as Rec).email)}` }),
   addStaff: ([data], id) => ({ action: "staff.add", targetType: "staff", targetId: id, summary: `Added staff directory entry ${str((data as Rec).name)}` }),
   deleteStaff: ([id]) => ({ action: "staff.offboard", targetType: "staff", targetId: id, summary: "Offboarded staff member" }),
   saveFeeConfig: ([centerId]) => ({ action: "fees.config", targetType: "center", targetId: centerId, summary: "Changed fee configuration" }),

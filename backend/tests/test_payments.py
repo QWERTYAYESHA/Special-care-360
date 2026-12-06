@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+import rate_limit
 from routers import payments
 from tests.fake_store import Store
 
@@ -32,6 +33,7 @@ class FakeSafepay:
 
 class PaymentTests(unittest.TestCase):
     def setUp(self):
+        rate_limit.reset()
         self.db = Store({
             "invoices/inv1": dict(studentId="s1", studentName="Sara", parentId="p1", centerId="c1", amount=2500, status="pending"),
             "invoices/inv2": dict(studentId="s2", studentName="Ali", parentId="p2", centerId="c1", amount=1000, status="pending"),

@@ -6,6 +6,7 @@ import { MessageSquare, Send, ShieldCheck, Users } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { scopeOf, studentsDb, type StudentDoc } from "@/lib/firestore-api";
 import { careMessagesDb, MAX_MESSAGE_LENGTH, type CareMessage } from "@/lib/messaging-api";
+import { useStudentViewAudit } from "@/lib/use-view-audit";
 
 const ROLE_LABEL: Record<string, string> = {
   admin: "Admin", teacher: "Teacher", therapist: "Therapist", parent: "Parent", caregiver: "Caregiver",
@@ -16,6 +17,7 @@ export default function MessagesPage() {
   const [students, setStudents] = useState<StudentDoc[] | null>(null);
   const [studentsError, setStudentsError] = useState(false);
   const [selectedId, setSelectedId] = useState("");
+  useStudentViewAudit(selectedId, students?.find(s => s.id === selectedId)?.name, "care-messages");
   const [messages, setMessages] = useState<CareMessage[] | null>(null);
   const [threadError, setThreadError] = useState(false);
   const [draft, setDraft] = useState("");
@@ -139,7 +141,7 @@ export default function MessagesPage() {
                 </div>
                 <div style={{
                   padding: "10px 14px", borderRadius: 14, fontSize: "0.9rem", lineHeight: 1.5, whiteSpace: "pre-wrap", wordBreak: "break-word",
-                  background: mine ? "var(--accent-teal)" : "rgba(61,79,107,0.06)", color: mine ? "#fff" : "var(--text-primary)",
+                  background: mine ? "var(--accent-teal-strong)" : "rgba(61,79,107,0.06)", color: mine ? "#fff" : "var(--text-primary)",
                 }}>
                   {m.text}
                 </div>

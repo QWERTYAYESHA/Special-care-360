@@ -3,6 +3,7 @@ import logging
 import os
 from datetime import datetime, timezone, timedelta
 from firebase_admin import firestore
+import push
 from firebase_admin_init import get_db
 from middleware.student_access import valid_id
 
@@ -73,6 +74,10 @@ def dispatch_alert(db, reference, now=None):
         completed_at = now if explicit_clock else datetime.now(timezone.utc)
         requested_at = datetime.fromisoformat(data["timestamp"].replace("Z", "+00:00"))
         if committed:
+            # Optional device alert; in-app notifications above are the record.
+            push.notify_async(db, recipients, "Emergency alert",
+                              f"Emergency assistance requested in {str(data.get('location') or 'the centre')[:80]}.",
+                              "/dashboard", f"panic-{reference.id}")
             try:
                 reference.update({"deliveredAt": completed_at.isoformat(), "deliveryLatencyMs": max(0, int((completed_at - requested_at).total_seconds() * 1000))})
             except Exception:

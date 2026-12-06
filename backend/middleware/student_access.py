@@ -11,7 +11,7 @@ def valid_id(value):
 
 def authorize_student_data(user, student):
     require_approved(user)
-    if student.get("archivedAt") or (student.get("centerId") and user.get("centerId") and student.get("centerId") != user["centerId"] and user["centerId"] not in ("center-001", "demo-center-001")):
+    if student.get("archivedAt") or (student.get("centerId") and user.get("centerId") and student.get("centerId") != user["centerId"]):
         raise HTTPException(403, "Student access denied")
     role, uid = user["role"], user["uid"]
     therapists = student.get("therapistIds", [])
