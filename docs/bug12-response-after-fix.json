@@ -1,0 +1,23 @@
+{
+  "bug": "BUG-12",
+  "description": "Parent from center-001 requested regression alerts for center-002 via backend /api/regression/alerts",
+  "request": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8014/api/regression/alerts?centerId=center-002&unresolvedOnly=true",
+    "actorEmail": "parent@e2e.test",
+    "actorLocalId": "ZUtlsKNvhxVX3J2pUt95TpivE7A3",
+    "actorCenterExpected": "center-001",
+    "requestedCenterId": "center-002"
+  },
+  "response": {
+    "status": 403,
+    "ok": false,
+    "bodyText": "{\"detail\":\"Centre mismatch\"}",
+    "bodyJson": {
+      "detail": "Centre mismatch"
+    }
+  },
+  "interpretation": {
+    "note": "BUG-12 is open when this returns 200 with center-002 alert data for a center-001 parent. A 401 may indicate the backend cannot verify emulator tokens (see file header). A 403/empty authorized result would be the expected secure behavior."
+  }
+}

@@ -1,0 +1,55 @@
+# dashboard timing - local emulators + production build (informational; NOT an SRS pass/fail gate)
+# cold: new browser context per run; metric=login_submit_to_landmark_ms (submit click -> landmark visible)
+# warm_reload: login once per role, then 5 reloads in same context (session+HTTP cache kept); metric=reload_to_landmark_ms (reload start -> landmark visible)
+# SRS target reference: 2-3s dashboard load (informational comparison only)
+role,run_type,run_index,metric,ms,url_after,landmark_visible,environment,note
+admin,cold,1,login_submit_to_landmark_ms,772,http://127.0.0.1:3000/dashboard/admin,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+admin,cold,2,login_submit_to_landmark_ms,668,http://127.0.0.1:3000/dashboard/admin,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+admin,cold,3,login_submit_to_landmark_ms,862,http://127.0.0.1:3000/dashboard/admin,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+admin,cold,4,login_submit_to_landmark_ms,724,http://127.0.0.1:3000/dashboard/admin,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+admin,cold,5,login_submit_to_landmark_ms,758,http://127.0.0.1:3000/dashboard/admin,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+admin,warm_reload,1,reload_to_landmark_ms,439,http://127.0.0.1:3000/dashboard/admin,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+admin,warm_reload,2,reload_to_landmark_ms,368,http://127.0.0.1:3000/dashboard/admin,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+admin,warm_reload,3,reload_to_landmark_ms,380,http://127.0.0.1:3000/dashboard/admin,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+admin,warm_reload,4,reload_to_landmark_ms,372,http://127.0.0.1:3000/dashboard/admin,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+admin,warm_reload,5,reload_to_landmark_ms,392,http://127.0.0.1:3000/dashboard/admin,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+teacher,cold,1,login_submit_to_landmark_ms,1347,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+teacher,cold,2,login_submit_to_landmark_ms,1219,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+teacher,cold,3,login_submit_to_landmark_ms,1318,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+teacher,cold,4,login_submit_to_landmark_ms,1165,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+teacher,cold,5,login_submit_to_landmark_ms,1239,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+teacher,warm_reload,1,reload_to_landmark_ms,707,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+teacher,warm_reload,2,reload_to_landmark_ms,538,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+teacher,warm_reload,3,reload_to_landmark_ms,596,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+teacher,warm_reload,4,reload_to_landmark_ms,590,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+teacher,warm_reload,5,reload_to_landmark_ms,562,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+therapist,cold,1,login_submit_to_landmark_ms,1243,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+therapist,cold,2,login_submit_to_landmark_ms,1362,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+therapist,cold,3,login_submit_to_landmark_ms,1217,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+therapist,cold,4,login_submit_to_landmark_ms,1302,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+therapist,cold,5,login_submit_to_landmark_ms,1255,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+therapist,warm_reload,1,reload_to_landmark_ms,718,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+therapist,warm_reload,2,reload_to_landmark_ms,562,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+therapist,warm_reload,3,reload_to_landmark_ms,564,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+therapist,warm_reload,4,reload_to_landmark_ms,561,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+therapist,warm_reload,5,reload_to_landmark_ms,576,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+parent,cold,1,login_submit_to_landmark_ms,1237,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+parent,cold,2,login_submit_to_landmark_ms,1353,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+parent,cold,3,login_submit_to_landmark_ms,1316,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+parent,cold,4,login_submit_to_landmark_ms,1212,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+parent,cold,5,login_submit_to_landmark_ms,1390,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+parent,warm_reload,1,reload_to_landmark_ms,700,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+parent,warm_reload,2,reload_to_landmark_ms,570,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+parent,warm_reload,3,reload_to_landmark_ms,582,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+parent,warm_reload,4,reload_to_landmark_ms,613,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+parent,warm_reload,5,reload_to_landmark_ms,520,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+caregiver,cold,1,login_submit_to_landmark_ms,1249,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+caregiver,cold,2,login_submit_to_landmark_ms,1349,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+caregiver,cold,3,login_submit_to_landmark_ms,1355,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+caregiver,cold,4,login_submit_to_landmark_ms,1411,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+caregiver,cold,5,login_submit_to_landmark_ms,1232,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,cold: new browser context per run; login submit -> landmark visible
+caregiver,warm_reload,1,reload_to_landmark_ms,703,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+caregiver,warm_reload,2,reload_to_landmark_ms,533,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+caregiver,warm_reload,3,reload_to_landmark_ms,551,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+caregiver,warm_reload,4,reload_to_landmark_ms,576,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible
+caregiver,warm_reload,5,reload_to_landmark_ms,537,http://127.0.0.1:3000/dashboard/students,true,local-emulators+production-build,warm reload: same context after one login; session+HTTP cache kept; reload -> landmark visible

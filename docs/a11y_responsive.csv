@@ -1,0 +1,136 @@
+role,page,width,overflow,axe_violation_count,axe_violations
+admin,Students,375,true,0,
+admin,Students,768,true,0,
+admin,Students,1440,false,0,
+admin,IEP Builder,375,false,1,select-name|critical|1
+admin,IEP Builder,768,false,1,select-name|critical|1
+admin,IEP Builder,1440,false,1,select-name|critical|1
+admin,Daily Care,375,false,1,label|critical|1
+admin,Daily Care,768,false,1,label|critical|1
+admin,Daily Care,1440,false,1,label|critical|1
+admin,ABC Tracker,375,false,0,
+admin,ABC Tracker,768,false,0,
+admin,ABC Tracker,1440,false,0,
+admin,Dynamic Therapy Timeline,375,false,2,color-contrast|serious|2; select-name|critical|4
+admin,Dynamic Therapy Timeline,768,false,2,color-contrast|serious|2; select-name|critical|4
+admin,Dynamic Therapy Timeline,1440,false,2,color-contrast|serious|2; select-name|critical|4
+admin,Teletherapy,375,false,0,
+admin,Teletherapy,768,false,0,
+admin,Teletherapy,1440,false,0,
+admin,Home Plan,375,false,0,
+admin,Home Plan,768,false,0,
+admin,Home Plan,1440,false,0,
+admin,Messages,375,false,0,
+admin,Messages,768,false,0,
+admin,Messages,1440,false,0,
+admin,Documents & Reports,375,true,0,
+admin,Documents & Reports,768,false,0,
+admin,Documents & Reports,1440,false,0,
+admin,Alerts,375,false,0,
+admin,Alerts,768,false,0,
+admin,Alerts,1440,false,0,
+admin,Admin Panel,375,true,1,color-contrast|serious|1
+admin,Admin Panel,768,false,1,color-contrast|serious|1
+admin,Admin Panel,1440,false,1,color-contrast|serious|1
+teacher,Students,375,true,0,
+teacher,Students,768,true,0,
+teacher,Students,1440,false,0,
+teacher,IEP Builder,375,true,1,select-name|critical|1
+teacher,IEP Builder,768,false,1,select-name|critical|1
+teacher,IEP Builder,1440,false,1,select-name|critical|1
+teacher,Daily Care,375,false,1,label|critical|1
+teacher,Daily Care,768,false,1,label|critical|1
+teacher,Daily Care,1440,false,1,label|critical|1
+teacher,ABC Tracker,375,false,0,
+teacher,ABC Tracker,768,false,0,
+teacher,ABC Tracker,1440,false,0,
+teacher,Dynamic Therapy Timeline,375,false,2,color-contrast|serious|2; select-name|critical|3
+teacher,Dynamic Therapy Timeline,768,false,2,color-contrast|serious|2; select-name|critical|3
+teacher,Dynamic Therapy Timeline,1440,false,2,color-contrast|serious|2; select-name|critical|3
+teacher,Teletherapy,375,false,0,
+teacher,Teletherapy,768,false,0,
+teacher,Teletherapy,1440,false,0,
+teacher,Home Plan,375,false,0,
+teacher,Home Plan,768,false,0,
+teacher,Home Plan,1440,false,0,
+teacher,Messages,375,false,0,
+teacher,Messages,768,false,0,
+teacher,Messages,1440,false,0,
+teacher,Documents & Reports,375,true,0,
+teacher,Documents & Reports,768,false,0,
+teacher,Documents & Reports,1440,false,0,
+teacher,Panic Alert,375,true,0,
+teacher,Panic Alert,768,false,0,
+teacher,Panic Alert,1440,false,1,color-contrast|serious|1
+therapist,Students,375,true,0,
+therapist,Students,768,true,0,
+therapist,Students,1440,false,0,
+therapist,IEP Builder,375,true,1,select-name|critical|1
+therapist,IEP Builder,768,false,1,select-name|critical|1
+therapist,IEP Builder,1440,false,1,select-name|critical|1
+therapist,ABC Tracker,375,false,0,
+therapist,ABC Tracker,768,false,0,
+therapist,ABC Tracker,1440,false,0,
+therapist,Dynamic Therapy Timeline,375,false,2,color-contrast|serious|2; select-name|critical|3
+therapist,Dynamic Therapy Timeline,768,false,2,color-contrast|serious|2; select-name|critical|3
+therapist,Dynamic Therapy Timeline,1440,false,2,color-contrast|serious|2; select-name|critical|3
+therapist,Teletherapy,375,false,0,
+therapist,Teletherapy,768,false,0,
+therapist,Teletherapy,1440,false,0,
+therapist,Home Plan,375,false,0,
+therapist,Home Plan,768,false,0,
+therapist,Home Plan,1440,false,0,
+therapist,Messages,375,false,0,
+therapist,Messages,768,false,0,
+therapist,Messages,1440,false,0,
+therapist,Documents & Reports,375,true,0,
+therapist,Documents & Reports,768,false,0,
+therapist,Documents & Reports,1440,false,0,
+therapist,Panic Alert,375,true,1,color-contrast|serious|1
+therapist,Panic Alert,768,false,0,
+therapist,Panic Alert,1440,false,1,color-contrast|serious|1
+parent,Students,375,true,0,
+parent,Students,768,true,0,
+parent,Students,1440,false,0,
+parent,IEP Builder,375,true,1,select-name|critical|1
+parent,IEP Builder,768,false,1,select-name|critical|1
+parent,IEP Builder,1440,false,1,select-name|critical|1
+parent,Daily Care,375,false,1,label|critical|1
+parent,Daily Care,768,false,1,label|critical|1
+parent,Daily Care,1440,false,1,label|critical|1
+parent,ABC Tracker,375,false,0,
+parent,ABC Tracker,768,false,0,
+parent,ABC Tracker,1440,false,0,
+parent,Dynamic Therapy Timeline,375,false,2,color-contrast|serious|2; select-name|critical|2
+parent,Dynamic Therapy Timeline,768,false,2,color-contrast|serious|2; select-name|critical|2
+parent,Dynamic Therapy Timeline,1440,false,2,color-contrast|serious|2; select-name|critical|2
+parent,Teletherapy,375,false,0,
+parent,Teletherapy,768,false,0,
+parent,Teletherapy,1440,false,0,
+parent,Home Plan,375,false,0,
+parent,Home Plan,768,false,0,
+parent,Home Plan,1440,false,0,
+parent,Messages,375,false,0,
+parent,Messages,768,false,0,
+parent,Messages,1440,false,0,
+parent,Documents & Reports,375,true,0,
+parent,Documents & Reports,768,false,0,
+parent,Documents & Reports,1440,false,0,
+parent,Fees & Billing,375,true,0,
+parent,Fees & Billing,768,false,0,
+parent,Fees & Billing,1440,false,0,
+caregiver,Students,375,true,0,
+caregiver,Students,768,true,0,
+caregiver,Students,1440,false,0,
+caregiver,Daily Care,375,false,1,label|critical|1
+caregiver,Daily Care,768,false,1,label|critical|1
+caregiver,Daily Care,1440,false,1,label|critical|1
+caregiver,ABC Tracker,375,false,0,
+caregiver,ABC Tracker,768,false,0,
+caregiver,ABC Tracker,1440,false,0,
+caregiver,Messages,375,false,0,
+caregiver,Messages,768,false,0,
+caregiver,Messages,1440,false,0,
+caregiver,Documents & Reports,375,true,0,
+caregiver,Documents & Reports,768,false,0,
+caregiver,Documents & Reports,1440,false,0,
