@@ -667,3 +667,6 @@ Visual check of 2 more screenshots at 375 px: Admin Panel has its tab bar cut of
 Local emulators, production build, synthetic data (1 student). 5 roles x sidebar pages x widths 375/768/1440 px. The test records findings and does not fail on them (the 5 passes only mean the sweep completed). Data: docs/a11y_responsive.csv, screenshots: docs/screenshots/resp-*.png.
 Horizontal overflow flagged in 22 of 135 combinations, mostly at 375 px. Axe (WCAG 2.1 A/AA): select-name (critical) 12 rows, label (critical) 12 rows, color-contrast (serious) 18 rows, recurring on IEP Builder, Daily Care and Dynamic Therapy Timeline.
 Limits: automated axe finds only part of the problems; no manual keyboard or screen-reader test; only sidebar pages. Bugs will be logged from the CSV in Stage 5.
+
+## Stage 4d (part 1): login failure scenarios (run manually, 3/3 observation tests)
+Local emulators, synthetic data. Wrong password: message "Incorrect email or password." shown, form stays, no crash. Empty form and invalid email format: blocked by native browser validation, no request sent. The test's toast selector missed the message (flag false) although the page text contains it. Backend-down and Firestore-down scenarios not yet run.
