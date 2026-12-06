@@ -658,3 +658,12 @@ Local emulators, synthetic data. Teacher logged an ABC incident for E2E Student 
 
 ## Stage 4b: Medication e2e - PASSED (run manually, 1/1, 21.5 s)
 Local emulators, synthetic data (seed.mjs then seed-medication.mjs: one 09:00 dose for E2E Student One). Teacher: "Not given" without a reason was rejected with the expected message; "Record given" succeeded. Parent and caregiver saw the status read-only with no record controls. UI level only; rules-level denial is covered by the rules matrix. Note: seed.mjs clears emulator data, so earlier ABC and panic documents were removed from the emulator (evidence is in commits and CSVs).
+
+Visual check (parent, Students, 375 px, docs/screenshots/resp-parent-Students-375.png): overflow confirmed. Long teacher/therapist IDs run outside their boxes, the profile tab bar is cut off at the right, and the parent sees raw user IDs instead of teacher/therapist names. Empty DOB/age/diagnosis fields come from sparse seed data and are not logged as bugs.
+
+Visual check of 2 more screenshots at 375 px: Admin Panel has its tab bar cut off on the right ("Audit Log" clipped), Low severity, rest of the page is fine. Teacher Documents & Reports shows no visible cut-off although the script flagged overflow, so that flag is unconfirmed. Summary: 22 of 135 combinations flagged by the script; 3 checked visually (2 confirmed cut-off, 1 not confirmed).
+
+## Stage 4c: Responsive and axe sweep - completed (run manually, 5/5 tests, 135 rows)
+Local emulators, production build, synthetic data (1 student). 5 roles x sidebar pages x widths 375/768/1440 px. The test records findings and does not fail on them (the 5 passes only mean the sweep completed). Data: docs/a11y_responsive.csv, screenshots: docs/screenshots/resp-*.png.
+Horizontal overflow flagged in 22 of 135 combinations, mostly at 375 px. Axe (WCAG 2.1 A/AA): select-name (critical) 12 rows, label (critical) 12 rows, color-contrast (serious) 18 rows, recurring on IEP Builder, Daily Care and Dynamic Therapy Timeline.
+Limits: automated axe finds only part of the problems; no manual keyboard or screen-reader test; only sidebar pages. Bugs will be logged from the CSV in Stage 5.
