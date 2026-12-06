@@ -652,3 +652,6 @@ Direct REST check with the teacher token: GET dailyCareJournals/2026-12-06_s1 (n
 Cause (from source, not yet confirmed in the browser Console): firestore.rules line 126 `allow read: if record(resource.data)` is evaluated on a document that does not exist, and frontend dailyCareDb.get (firestore-api.ts line 345+) reads that document directly with getDoc. Create path was not tested because the form never loads.
 Expected: teacher can open an empty day and create the first journal.
 Evidence: e2e/tests/journal.spec.ts failure at #journal-notes. Fix deferred to Stage 5.
+
+## Stage 4b: ABC Tracker e2e - PASSED (run manually, 1/1, 22.3 s)
+Local emulators, synthetic data. Teacher logged an ABC incident for E2E Student One; parent and caregiver could not create one; admin could see it. This check is at UI level (see test file for exact assertions).
