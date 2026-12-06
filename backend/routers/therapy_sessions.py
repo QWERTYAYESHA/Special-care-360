@@ -28,7 +28,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from firebase_admin_init import get_db
 from middleware.auth_middleware import get_current_user, require_role
@@ -62,7 +62,7 @@ class TherapySessionUpdate(BaseModel):
     therapyType: Optional[str] = None
     sessionType: Optional[str] = None
     scheduledAt: Optional[str] = None
-    durationMinutes: Optional[int] = None
+    durationMinutes: Optional[int] = Field(None, ge=1, le=240)  # same 1-240 limit as create
     location: Optional[str] = None
     notes: Optional[str] = None
     goals: Optional[list[str]] = None
