@@ -676,3 +676,6 @@ Local emulators, synthetic data, backend stopped. Alert was written to Firestore
 
 ## Stage 4d (part 3): Firestore/Auth emulator stopped (run manually, 1 observation test)
 Local emulators stopped (Auth and Firestore run in the same emulator process, so this was not a Firestore-only outage). Teacher login did not reach /dashboard/students within 20 s; the user stayed on the login page and no error message was visible (screenshot fail-firestore-down-students.png). Candidate finding (Medium, UX): silent failure when services are unreachable; cause in source not yet checked. The students-page error state was therefore not observed.
+
+## Stage 4d (part 3): Firestore/Auth emulator stopped (run manually, 1 observation test)
+Local emulators stopped (Auth and Firestore run in the same emulator process, so this was not a Firestore-only outage). Teacher login did not reach /dashboard/students within 20 s; the user stayed on the login page and no error message was visible (screenshot fail-firestore-down-students.png). Candidate finding (Medium, UX): silent failure when services are unreachable; cause in source not yet checked. The students-page error state was therefore not observed.
