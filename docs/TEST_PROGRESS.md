@@ -645,3 +645,10 @@ Raw data: docs/panic_latency.csv
 Firestore emulator check after the run: 10/10 panicAlerts documents had deliveryStatus "delivered", no deliveryError. Stored deliveryLatencyMs: min 2261, median 2841, max 3595 (all under 5000 ms). Local emulators only.
 The test read the sender heading as soon as it first appeared, before delivery status was updated. A later change of the heading on screen was not verified.
 Open observation (not confirmed): the frontend panic request has a 2000 ms timeout, shorter than the stored delivery latencies, so the browser request may be aborted while the backend completes.
+
+## Stage 4b: BUG-21 (High, Open) - Daily Care Journal cannot be opened for a day with no journal
+Local emulators, synthetic data, fresh emulator state and seed. Teacher (teacher@e2e.test) opens Daily Care: page shows "Daily care data could not be loaded", journal form (#journal-notes) never appears.
+Direct REST check with the teacher token: GET dailyCareJournals/2026-12-06_s1 (no such document) returned HTTP 403, while GET students/s1 was allowed.
+Cause (from source, not yet confirmed in the browser Console): firestore.rules line 126 `allow read: if record(resource.data)` is evaluated on a document that does not exist, and frontend dailyCareDb.get (firestore-api.ts line 345+) reads that document directly with getDoc. Create path was not tested because the form never loads.
+Expected: teacher can open an empty day and create the first journal.
+Evidence: e2e/tests/journal.spec.ts failure at #journal-notes. Fix deferred to Stage 5.
