@@ -1,4 +1,4 @@
-# Special Care 360 — Testing Report
+﻿# Special Care 360 — Testing Report
 
 ## Cover
 
@@ -319,13 +319,13 @@ No rubric score/grade is assigned because no official rubric scoring sheet with 
 Diagrams were derived from the real code and rules (see the Source line in each .mmd file); items that could not be verified are marked "unverified" there.
 
 ### A.1 Firestore ERD
-![Firestore ERD](design/erd_firestore.png)
+Diagram source (Mermaid, image not rendered): `docs/design/erd_firestore.mmd`
 
 ### A.2 Use Case Diagram
-![Use case diagram](design/use_case.png)
+Diagram source (Mermaid, image not rendered): `docs/design/use_case.mmd`
 
 ### A.3 Component Diagram
-![Component diagram](design/component_diagram.png)
+Diagram source (Mermaid, image not rendered): `docs/design/component_diagram.mmd`
 
 ## Appendix B: Traceability Matrix
 # Traceability Matrix — Special Care 360 (Stage 6 documentation prep)
@@ -392,3 +392,4 @@ Backend/unit/integration (pytest/unittest): `backend/tests/test_api_security.py`
 Emulator/QA (Node): `qa/rules-matrix.test.cjs`, `qa/rules.test.cjs`, `qa/workflows.test.cjs`, `qa/safety-emulator.test.cjs`.
 
 Manual workbook (not CSV IDs): `special_care_360_testing/Special_Care_360_Testing_Report_FYP.xlsx` (mentioned by `docs/TEST_PROGRESS.md`; contains TC-* cases including unexecuted ones). 
+
