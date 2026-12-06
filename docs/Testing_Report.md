@@ -20,7 +20,7 @@
 - **Stage 2 pytest suite:** 88 tests collected: **84 passed, 4 failed** (14.31s / 10.71s recorded runs). **Stage 3 pytest suite:** 11 tests collected: **5 passed, 6 failed**.
 - **Emulator QA suite (Stage 2):** 35 Node tests: **35 passed, 0 failed** (43.48s total), including 5 rules-matrix, 14 rules, 14 workflows, 2 safety-emulator wrappers (covering 3 Python emulator tests).
 - **Backend CSV evidence (`docs/test_cases_backend.csv`):** 137 rows total; **127 Pass, 10 Fail, 0 Not Executed**; modes **99 Mock, 38 Emulator**.
-- **E2E/UI (Stage 4, user-reported / artifact-recorded):** Login 5/5 passed (user-reported, second run). Dashboard timing captured for 5 roles x 5 cold + 5 warm runs (50 timing rows). Panic latency 10/10 runs passed (SRS 5s informational comparison; max 1993 ms). ABC Tracker e2e 1/1 passed (22.3 s, manual run). Medication e2e 1/1 passed (21.5 s, manual run). Daily Care journal e2e **not passed / blocked by BUG-21** (form never loaded). BUG-12 E2E probe **Not Executed**.
+- **E2E/UI (Stage 4, user-reported / manually run):** Login 5/5 passed (user-reported, second run). Dashboard timing captured for 5 roles x 5 cold + 5 warm runs (50 timing rows). Panic latency 10/10 runs passed (SRS 5s informational comparison; max 1993 ms); stored Firestore deliveryLatencyMs min 2261, median 2841, max 3595 ms (10/10 delivered, local emulators). ABC Tracker e2e 1/1 passed (22.3 s, manual run). Medication e2e 1/1 passed (21.5 s, manual run). Daily Care journal e2e **not passed / blocked by BUG-21** (form never loaded). BUG-12 probe (`e2e/tests/bug12.spec.ts`) **executed manually**: center-001 parent got HTTP 200 for center-002's alert (`alert-c2`); evidence `docs/bug12-response.json`. Confirmed by direct API call; **NOT reproduced through the UI** (Critical, Open). Failure scenarios **executed manually** (3/3 login observed; backend-down panic observed; Auth+Firestore emulator down observed — see Stage 4).
 - **Security/performance audits (Stage 3):** `pip-audit` found 3 known vulnerabilities in 2 packages; `npm audit --omit=dev` found 5 High (17 total including dev). Lighthouse (mobile throttled, home): Performance 83, Accessibility 100, Best Practices 100, SEO 100; LCP 3.9 s (above 2-3 s target). Backend load test (not 1,000 users): 20 concurrent / 10.02s = 6,233 requests, 622.3 RPS, 0 errors; 50 concurrent / 10.09s = 5,127 requests, 508.2 RPS, 0 errors.
 - **Accessibility/responsive sweep (`docs/a11y_responsive.csv`):** 135 checks recorded (5 roles x pages-per-role x 3 widths: 375/768/1440). Findings recorded; the test was designed not to fail on findings. Axe WCAG 2.1 A/AA tags used (per source). Violations observed include `select-name` (critical), `label` (critical), `color-contrast` (serious); horizontal overflow (`overflow=true`) observed on multiple pages/widths (see Section 10).
 - **Open defects:** BUG-01 through BUG-21 are recorded as **Open** in source files (no source file shows a fix). Highest-severity open items: BUG-12 (Critical, cross-centre regression-alert IDOR) and BUG-21 (High, Daily Care journal cannot open for a missing-journal day).
@@ -28,8 +28,8 @@
 ## 2. Scope and Methodology
 
 ### Scope
-- **In scope (evidence present):** Backend API/unit/integration/regression tests (mock mode), Firestore/Storage emulator rules + workflow + safety tests, static/code-quality audits, dependency/security scans, local performance probes (backend latency/load, emulator query latency, frontend build/bundle/Lighthouse), Playwright e2e artifacts/results recorded in `TEST_PROGRESS.md` (login, dashboard timing, panic latency, ABC, medication, BUG-12 probe, failure-scenario spec authored), responsive+a11y sweep CSV, integration matrix, traceability matrix.
-- **Out of scope / not executed:** Real Firebase project, real external services (Gemini/Cohere live calls, SMTP delivery, Safepay live checkout/webhook, Jitsi/JaaS live meeting), production deployment/network testing, 1,000-concurrent-user load, full authenticated Lighthouse flows, Playwright runs not recorded as executed.
+- **In scope (evidence present):** Backend API/unit/integration/regression tests (mock mode), Firestore/Storage emulator rules + workflow + safety tests, static/code-quality audits, dependency/security scans, local performance probes (backend latency/load, emulator query latency, frontend build/bundle/Lighthouse), Playwright e2e artifacts/results recorded in `TEST_PROGRESS.md` (login, dashboard timing, panic latency, ABC, medication, BUG-12 probe, failure-scenario run), responsive+a11y sweep CSV, integration matrix, traceability matrix.
+- **Out of scope / not executed:** Real Firebase project, real external services (Gemini/Cohere live calls, SMTP delivery, Safepay live checkout/webhook, Jitsi/JaaS live meeting), production deployment/network testing, 1,000-concurrent-user load, full authenticated Lighthouse flows. All Stage 4 e2e/failure/responsive-a11y runs referenced here were run manually by the user on local emulators with synthetic data unless otherwise noted.
 
 ### Methodology
 - **Evidence-first:** Real command outputs and observed results were recorded in `docs/TEST_PROGRESS.md`; this report summarizes those records.
@@ -53,7 +53,7 @@
 | Firebase emulators (Stage 2) | Firestore `127.0.0.1:8087`, Storage `127.0.0.1:9199` (`firebase.test.json`, `firebase-tools@13.35.1` in scratch), PyCharm OpenJDK 25.0.4 |
 | Firebase emulators (Stage 4 e2e) | Local emulators (Auth/Firestore used; seeded synthetic data). Exact ports used by e2e: Auth `127.0.0.1:9099`, Firestore `127.0.0.1:8087` (per e2e seed/tests). |
 | Frontend e2e base URL | `http://127.0.0.1:3000` (Playwright config) |
-| Backend local probe | `127.0.0.1:8014` (Stage 1b / BUG-12 probe context), `127.0.0.1:8017` (Stage 3 latency/load) |
+| Backend local probe | `127.0.0.1:8014` (Stage 1b / BUG-12 probe context, manual run), `127.0.0.1:8017` (Stage 3 latency/load) |
 | Browser automation | Playwright (`@playwright/test` in `e2e/package.json`), Chromium project |
 | Data policy | Synthetic data only; Firebase emulators/mock mode only; no real Firebase project; no secrets printed |
 | Network/external services | Real external services not used/verified (Gemini/Cohere/SMTP/Safepay/Jitsi live calls not measured) |
@@ -66,7 +66,7 @@
 | Backend API/logic (mock) | Pytest/unittest suites against FastAPI routes, middleware, auth, RBAC, validation, scheduling, payments, file handling, AI fallback logic using FakeStore/mocks | 191 collected; 178 pass/10 fail/3 skip (`pytest -q`); 88 Stage 2 tests; 11 Stage 3 tests |
 | Rules/security (emulator) | Firestore/Storage rules matrix and workflow tests in real Firebase emulators; append-only/role/center constraints | 35 Node tests passed (5 rules-matrix + 14 rules + 14 workflows + 2 safety wrappers) |
 | Concurrency/safety (emulator) | Panic delivery and regression emulator tests; idempotency/lock-contention checks | 3 Python emulator tests passed in isolation runs; panic retry/delivery evidence recorded |
-| E2E/UI (local emulators) | Playwright role-login, dashboard timing, panic latency, ABC, medication, failure-scenario specs (some executed, some authored only) | Login 5/5 user-reported; timing 5/5 user-reported; panic 10/10 manual run; ABC 1/1; medication 1/1; BUG-12 probe not executed; failure-scenarios authored only |
+| E2E/UI (local emulators) | Playwright role-login, dashboard timing, panic latency, ABC, medication, BUG-12 probe, failure scenarios, responsive+a11y sweep | Login 5/5 user-reported; timing 5/5 user-reported; panic 10/10 manual run (stored deliveryLatencyMs min 2261/median 2841/max 3595 ms, 10/10 delivered); ABC 1/1 manual; medication 1/1 manual; BUG-12 probe executed manually (HTTP 200 cross-centre, evidence `docs/bug12-response.json`); failure scenarios executed manually (3/3 login observed, backend-down panic observed, Auth+Firestore emulator down observed); responsive-a11y 5/5 tests passed, 135 rows (manual run) |
 | Accessibility/responsive | Playwright + axe WCAG 2.1 A/AA scan at 375/768/1440 for each role's sidebar pages; overflow check; screenshots/CSV | `docs/a11y_responsive.csv` (135 rows) |
 | Performance | Backend endpoint latency, concurrent HTTP load, Firestore emulator query latency, frontend bundle/HTTP shell timing, Lighthouse mobile | Stage 3 measurements recorded; Lighthouse/latency/load values present |
 | Traceability | Map README modules and SRS FRs to implementation status and real test IDs/files; identify gaps | `docs/traceability_matrix.md` |
@@ -137,13 +137,13 @@
 |---|---|---|
 | `e2e/tests/login.spec.ts` (all 5 roles) | User-reported (agent did not run) | First run: 4 passed, 1 failed (admin strict-mode duplicate heading). Second run: **5 passed (19.8s)** after selector `.first()` (user-reported) |
 | `e2e/tests/dashboard-timing.spec.ts` | User-reported (agent did not run) | **5/5 tests passed** (user-reported); CSV present (`docs/dashboard_timing.csv`, 50 data rows) |
-| `e2e/tests/bug12.spec.ts` | **Not Executed** | Artifact created; requires backend running against same emulators with emulator env vars |
-| `e2e/tests/panic.spec.ts` | Manual run (recorded) | **10/10 runs passed**. click_to_receiver_visible_ms median 1253.5ms, p95 1993ms, max 1993ms (SRS 5000ms informational). Earlier attempts did not reach measurement. |
+| `e2e/tests/bug12.spec.ts` | **Executed manually** (Local emulators, synthetic data) | Center-001 parent got HTTP 200 for center-002's alert (`alert-c2`); evidence `docs/bug12-response.json`. Confirmed by direct API call; **NOT reproduced through the UI**. Severity Critical, status Open. |
+| `e2e/tests/panic.spec.ts` | Manual run (recorded) | **10/10 runs passed**. click_to_receiver_visible_ms median 1253.5ms, p95 1993ms, max 1993ms (SRS 5000ms informational). Stored Firestore deliveryLatencyMs min 2261, median 2841, max 3595 ms (10/10 delivered, local emulators). Earlier attempts did not reach measurement. |
 | `e2e/tests/abc.spec.ts` | Manual run (recorded) | **1/1 passed (22.3s)** |
 | `e2e/tests/medication.spec.ts` | Manual run (recorded) | **1/1 passed (21.5s)** |
 | Daily Care journal e2e (`e2e/tests/journal.spec.ts`) | Manual run (recorded) | **Blocked/failing due to BUG-21** (journal form `#journal-notes` never appeared; missing-journal GET returned 403) |
-| `e2e/tests/responsive-a11y.spec.ts` | **Not Executed by agent** (CSV artifact exists) | 135 rows recorded in `docs/a11y_responsive.csv`; execution context not independently re-verified by agent in this turn |
-| `e2e/tests/failure-scenarios.spec.ts` | **Not Executed** | Authored only |
+| `e2e/tests/responsive-a11y.spec.ts` | **Executed manually** (Local emulators, synthetic data) | **5/5 tests passed, 135 rows** recorded in `docs/a11y_responsive.csv`. |
+| `e2e/tests/failure-scenarios.spec.ts` | **Executed manually** (Local emulators, synthetic data) | Login 3/3 observed: wrong password shows "Incorrect email or password."; empty/invalid email blocked by native validation. Backend-down panic: alert recorded, heading "Alert Recorded - Delivery Unconfirmed" with guidance text. Auth+Firestore emulator down: login stayed on login page with no visible message (candidate Medium UX finding). |
 
 ## 6. Bug Ledger (BUG-01 to BUG-21)
 
@@ -162,7 +162,7 @@ All bugs below are marked **Open** (no source file in the provided evidence show
 | BUG-09 | Low (re-rated; API-contract only) | Open | Backend Students Router | `GET /api/students` omits caregiver role (403) conflicting with `student_access`/rules. No current frontend caller. |
 | BUG-10 | Medium | Open | Backend Therapy Sessions Router | `PUT /api/therapy-sessions/{session_id}` accepts `durationMinutes=0` because falsy check reuses old duration. |
 | BUG-11 | Low | Open | Backend AI Insights | `POST /ai-insights/iep/{student_id}/next-goal` leaks raw exception detail in HTTP 500 on provider outage. |
-| BUG-12 | **Critical** | Open | Backend Regression Alerts | Cross-centre/cross-family IDOR in `GET /api/regression/alerts`: allows parent role, does not enforce user center scope properly, returns other-centre alert (center-002) for center-001 parent (HTTP 200 in direct API call evidence). |
+| BUG-12 | **Critical** | Open | Backend Regression Alerts | Cross-centre/cross-family IDOR in `GET /api/regression/alerts`. Probe `e2e/tests/bug12.spec.ts` was executed manually (Local emulators, synthetic data): a center-001 parent got HTTP 200 for center-002's alert (`alert-c2`); evidence `docs/bug12-response.json`. Confirmed by direct API call; **NOT reproduced through the UI**. |
 | BUG-13 | Medium | Open | Backend Students / Audit Trail | `GET/PUT /api/students/{student_id}/medical` write zero audit logs; frontend prefetch/audit dedupe nuances noted. |
 | BUG-14 | High | Open | Dependencies (`backend` + `frontend`) | `pip-audit`: 3 known vulns in 2 packages (`python-jose`, `ecdsa`, no fix). `npm audit --omit=dev`: 5 High; full audit 17 total (1 Critical, 9 High, 7 Moderate). |
 | BUG-15 | Medium | Open | Frontend Privacy/Storage | Regression alerts cached in unencrypted `localStorage` (`special_care_regression_alerts`), contradicting shared-device caution. |
@@ -182,9 +182,9 @@ All bugs below are marked **Open** (no source file in the provided evidence show
 | Integration | Status | Evidence basis |
 |---|---|---|
 | Frontend <-> Firestore | **Connected** (emulator evidence; with known broken case) | Emulator e2e/panic/ABC/medication evidence; BUG-21 breaks missing-journal Daily Care read path. |
-| Frontend <-> Auth | **Connected** (emulator evidence) | 5-role login/timing/e2e on local Auth emulator; real Firebase Auth not verified. |
-| Frontend <-> Backend | **Connected (partial)** | Panic backend fan-out path involved; regression-alert fallback endpoint referenced. BUG-12 probe not executed; backend-down scenario not run. |
-| Backend <-> Firestore | **Connected** (emulator/mock evidence) | Backend tests/emulator QA/panic delivery evidence; BUG-12 shows broken authorization on regression-alert endpoint. |
+| Frontend <-> Auth | **Connected** (emulator evidence) | 5-role login/timing/e2e on local Auth emulator; real Firebase Auth not verified. Failure scenario (manual): with Auth+Firestore emulators down, login stayed on login page with no visible message (candidate Medium UX finding). |
+| Frontend <-> Backend | **Connected (partial)** | Panic backend fan-out path involved; regression-alert fallback endpoint referenced. BUG-12 probe executed manually (direct API call, HTTP 200 cross-centre leak; NOT reproduced through UI). Backend-down panic scenario executed manually: alert recorded, heading "Alert Recorded - Delivery Unconfirmed" with guidance text. |
+| Backend <-> Firestore | **Connected** (emulator/mock evidence) | Backend tests/emulator QA/panic delivery evidence; BUG-12 shows broken authorization on regression-alert endpoint (manual probe: center-001 parent got HTTP 200 for center-002 `alert-c2`; evidence `docs/bug12-response.json`). |
 | Storage | **Not verified** (runtime) / rules evidence only | Storage rules deny-all checks passed in QA; real storage flow not verified. |
 | Gemini / Cohere | **Not verified** (real API) / mocked & source evidence only | Mocked tests only; no live AI calls. |
 | SMTP | **Not verified** (real delivery) | No real SMTP send; panic email delivery not tested. |
@@ -273,13 +273,13 @@ All bugs below are marked **Open** (no source file in the provided evidence show
 - **External integrations (live):** Gemini/Cohere live API calls not run (mocked only). SMTP real delivery not tested. Safepay live checkout/webhook not tested. Jitsi/JaaS live meeting join/token validation not tested.
 - **Load/performance:** 1,000 concurrent users not tested. Load test limited to 20 and 50 concurrent clients (10.02s/10.09s) on single-worker uvicorn + FakeStore; no AI/SMTP/Safepay/FFmpeg/real Firestore contention. Production uptime not measured.
 - **Performance realism:** Dashboard timing and panic latency measured on local emulators + production build/synthetic data (1 student context) only; not tested on real network, production Firebase, or large datasets. Lighthouse was mobile-throttled home-page probe; authenticated full-flow Lighthouse not measured.
-- **E2E gaps:** BUG-12 Playwright probe authored but **Not Executed**. Failure-scenario spec (`e2e/tests/failure-scenarios.spec.ts`) authored but **Not Executed**. Daily Care journal e2e blocked by BUG-21 (create path not tested because form never loads). Panic earlier attempts did not reach measurement (recorded). Agent did not independently verify user-reported Playwright passes.
+- **E2E gaps:** Daily Care journal e2e blocked by BUG-21 (create path not tested because form never loads). Panic earlier attempts did not reach measurement (recorded). Agent did not independently verify user-reported Playwright passes. BUG-12 probe, failure scenarios, and responsive-a11y were run manually by the user (Local emulators, synthetic data) and are reflected in this report; they were not re-run by the agent. Auth+Firestore-down failure scenario surfaced a candidate Medium UX finding (login stayed on login page with no visible message) — not logged as a BUG-xx in `TEST_PROGRESS.md` evidence reviewed.
 - **UI/manual coverage:** Manual workbook shows 35 cases total: 13 Pass, 22 Not Executed. No full manual UAT signoff. No real-device/mobile-browser testing beyond viewport emulation evidence; PWA install/real mobile behavior not measured.
-- **Accessibility:** Automated axe + overflow sweep only; no screen-reader, keyboard-only traversal, focus-order audit, cognitive/readability review, or manual WCAG conformance audit.
+- **Accessibility:** Automated axe + overflow sweep only (executed manually: 5/5 tests passed, 135 rows, local emulators/synthetic data); no screen-reader, keyboard-only traversal, focus-order audit, cognitive/readability review, or manual WCAG conformance audit.
 - **Security/compliance:** No formal HIPAA/FERPA compliance assessment. No penetration test against deployed environment. No production TLS/cert/config verification. `gitleaks`/`trufflehog` not installed for secret scan.
 - **Build/CI environment gaps:** Turbopack default build failed in sandbox due environment/root-inference issue; webpack prerender failed with sandbox EPERM. QA emulator suite was blocked locally in Stage 1 (tools missing) though executed in Stage 2 environment.
 - **Data/scale:** Synthetic data only (small dataset, e.g., 1 linked student in e2e seed context; 15-student synthetic emulator query dataset). No migration/backup/restore testing.
-- **Known unresolved defects:** BUG-01 through BUG-21 remain Open (no fix evidence in source files).
+- **Known unresolved defects:** BUG-01 through BUG-21 remain Open (no fix evidence in source files). Auth+Firestore-down failure scenario surfaced a candidate Medium UX finding (login stayed on login page with no visible message) — not logged as a BUG-xx in `TEST_PROGRESS.md`.
 
 ## 11. Recommendations
 
@@ -296,7 +296,7 @@ All bugs below are marked **Open** (no source file in the provided evidence show
 | P2 | Reduce dead endpoints/duplicate routers/unused wrappers; align docs and auth policy (`@specialcare360.com`/self-registration). | BUG-17/BUG-03 |
 | P2 | Improve performance/accessibility: investigate LCP 3.9s, fix axe critical issues (`select-name`, `label`) and overflow at 375/768px. | BUG-19, a11y CSV |
 | P2 | Stabilize frontend build config (`turbopack.root`/`outputFileTracingRoot`) and clean local node_modules drift. | BUG-02 |
-| P3 | Execute and record Not-Executed items: BUG-12 probe with emulator-configured backend, failure-scenarios, responsive-a11y rerun with evidence capture, manual UAT cases. | Stage 4 gaps |
+| P3 | Re-run/record remaining manual UAT workbook cases (22/35 Not Executed) and close evidence gaps with post-fix regression runs; log the Auth+Firestore-down no-message UX observation as a tracked bug if confirmed. | Stage 4/manual QA gaps |
 | P3 | Re-run all tests after fixes and update `TEST_PROGRESS.md`/CSV with real post-fix evidence. | All |
 
 ## 12. Rubric-Aligned Self-Assessment (Evidence-Based, No Unsupported Grade)
@@ -306,11 +306,11 @@ No rubric score/grade is assigned because no official rubric scoring sheet with 
 | Rubric criterion (common) | Evidence present | Gaps / risk | Grade/score |
 |---|---|---|---|
 | Test planning & traceability | Traceability matrix maps README modules and SRS FRs to status/tests/gaps; test strategy and scope documented. | Some mappings marked Unverified/NO TEST where evidence absent. | **Not graded (no rubric provided)** |
-| Test execution & coverage | 191 backend tests collected (178 pass/10 fail/3 skip); 137 CSV cases (127 Pass/10 Fail/0 Not Executed, 99 Mock/38 Emulator); 35 emulator QA passed; E2E login/timing/panic/ABC/medication executed. | 22/35 manual cases Not Executed; several UI flows and real integrations not tested. | **Not graded (no rubric provided)** |
+| Test execution & coverage | 191 backend tests collected (178 pass/10 fail/3 skip); 137 CSV cases (127 Pass/10 Fail/0 Not Executed, 99 Mock/38 Emulator); 35 emulator QA passed; E2E login/timing/panic/ABC/medication/BUG-12 probe/failure-scenarios/responsive-a11y executed (manual/user-reported, local emulators, synthetic data). | 22/35 manual QA workbook cases Not Executed; Daily Care journal e2e blocked by BUG-21; several real integrations not tested. | **Not graded (no rubric provided)** |
 | Defect reporting quality | 21 defects logged (BUG-01-BUG-21) with severity/status/evidence/steps in TEST_PROGRESS; Open unless fixed. | No closure verification/fix regression runs. | **Not graded (no rubric provided)** |
 | Security testing | RBAC/rules matrix, IDOR tests, webhook validation, audit checks, dependency audits, XSS/storage inspection performed. | Critical IDOR (BUG-12) open; audit gap (BUG-13); missing controls (BUG-16); vulnerable deps (BUG-14); no prod pen test. | **Not graded (no rubric provided)** |
 | Performance/non-functional | Dashboard timing, panic latency, backend latency/load, Firestore query latency, Lighthouse/bundle measurements recorded. | 1,000-user load not tested; LCP exceeds 2-3s in Lighthouse; no production/network/uptime evidence. | **Not graded (no rubric provided)** |
 | Accessibility/responsiveness | 135-row axe WCAG 2.1 A/AA + overflow sweep across 5 roles and 3 widths. | Automated only; violations/overflow present; no manual a11y audit. | **Not graded (no rubric provided)** |
-| Professionalism/evidence integrity | Results labeled by mode; not-run items marked Not Executed/not measured; user-reported runs identified. | Some e2e outcomes are user-reported/manual and not independently agent-verified. | **Not graded (no rubric provided)** |
+| Professionalism/evidence integrity | Results labeled by mode; not-run items marked Not Executed/not measured; user-reported/manual runs identified with environment (local emulators, synthetic data). | Agent did not independently re-run user-reported/manual Playwright executions; evidence relies on recorded artifacts/user reports. | **Not graded (no rubric provided)** |
 
 **Self-assessment conclusion (evidence-based):** The project has substantial automated and emulator-based QA evidence for core backend/rules/safety flows, plus initial E2E/performance/a11y artifacts. However, release confidence is limited by open Critical/High defects (BUG-12, BUG-21), unverified real integrations, missing 1,000-user/production evidence, and incomplete manual/UAT execution. No numeric grade is claimed.
