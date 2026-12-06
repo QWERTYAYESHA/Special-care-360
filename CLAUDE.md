@@ -107,7 +107,9 @@ entry there or it throws `failed-precondition` at runtime.
 
 - **There is no self-registration.** An admin creates every account through
   `adminDb.createUserAccount` → `POST /api/admin/users` (`backend/routers/accounts.py`, Admin SDK),
-  approved on creation in the admin's own centre. The rules refuse every client-side `users`
+  approved on creation in the admin's own centre. The admin sets no password: the login gets a
+  random one and the person is emailed a set-password link (`backend/account_invite.py` over SMTP
+  when configured, else Firebase's own reset email sent from `adminDb.createUserAccount`). The rules refuse every client-side `users`
   create, and a user cannot write their own `role`, `status` or `centerId`. Legacy profiles may
   still be `pending` (blocking "Awaiting Approval" screen until `adminDb.approveUser`). The first
   admin is provisioned out-of-band by `backend/seed_firestore.py`, by design.

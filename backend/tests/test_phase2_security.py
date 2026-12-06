@@ -15,7 +15,7 @@ from tests.fake_store import Store
 
 ADMIN = {"uid": "a1", "role": "admin", "status": "approved", "centerId": "c1", "name": "Admin"}
 TEACHER = {"uid": "t1", "role": "teacher", "status": "approved", "centerId": "c1", "name": "Teacher"}
-NEW_USER = {"name": "Sana Malik", "email": "Sana@Example.invalid", "password": "long-enough-1", "role": "therapist",
+NEW_USER = {"name": "Sana Malik", "email": "Sana@Example.invalid", "role": "therapist",
             "subRole": "Speech Therapist"}
 
 
@@ -90,8 +90,13 @@ class AccountCreationTests(unittest.TestCase):
         self.assertEqual((profile["centerId"], profile["status"], profile["role"]), ("c1", "approved", "therapist"))
         self.assertEqual(profile["email"], "sana@example.invalid")
         self.assertEqual(profile["subRole"], "Speech Therapist")
-        self.assertNotIn("long-enough-1", json.dumps(self.db.data, default=str))
-        self.auth.create_user.assert_called_once_with(email="sana@example.invalid", password="long-enough-1", display_name="Sana Malik")
+        kwargs = self.auth.create_user.call_args.kwargs
+        self.assertEqual((kwargs["email"], kwargs["display_name"], kwargs["email_verified"]),
+                         ("sana@example.invalid", "Sana Malik", False))
+        # The admin never chooses the password: it is long, random and stored nowhere.
+        self.assertGreaterEqual(len(kwargs["password"]), 32)
+        self.assertNotIn(kwargs["password"], json.dumps(self.db.data, default=str))
+        self.assertNotIn(kwargs["password"], response.text)
 
     def test_caregiver_accounts_can_be_created(self):
         response = self.client.post("/api/admin/users", json={**NEW_USER, "role": "caregiver"})
@@ -104,9 +109,42 @@ class AccountCreationTests(unittest.TestCase):
         self.auth.create_user.assert_not_called()
 
     def test_input_is_validated(self):
-        for bad in ({"password": "short"}, {"email": "not-an-email"}, {"role": "superuser"}, {"name": ""}):
+        for bad in ({"email": "not-an-email"}, {"role": "superuser"}, {"name": ""}):
             self.assertEqual(self.client.post("/api/admin/users", json={**NEW_USER, **bad}).status_code, 422, bad)
         self.auth.create_user.assert_not_called()
+
+    def test_admin_supplied_password_is_ignored(self):
+        response = self.client.post("/api/admin/users", json={**NEW_USER, "password": "chosen-by-admin"})
+        self.assertEqual(response.status_code, 201, response.text)
+        self.assertNotEqual(self.auth.create_user.call_args.kwargs["password"], "chosen-by-admin")
+
+    def test_without_smtp_the_browser_sends_the_firebase_email(self):
+        with patch.dict(os.environ, {"SMTP_HOST": "", "SMTP_USER": "", "SMTP_PASSWORD": ""}):
+            response = self.client.post("/api/admin/users", json=NEW_USER)
+        self.assertEqual(response.json()["inviteEmail"], "client")
+        self.auth.generate_password_reset_link.assert_not_called()
+
+    def test_with_smtp_the_api_emails_a_set_password_link(self):
+        self.auth.generate_password_reset_link.return_value = "https://auth.example/reset?oobCode=abc"
+        smtp = MagicMock()
+        env = {"SMTP_HOST": "smtp.example", "SMTP_PORT": "587", "SMTP_USER": "centre@example.invalid",
+               "SMTP_PASSWORD": "app-password", "SMTP_FROM": "", "FRONTEND_URL": "https://app.example"}
+        with patch.dict(os.environ, env), patch("account_invite.smtplib.SMTP", return_value=smtp):
+            response = self.client.post("/api/admin/users", json=NEW_USER)
+        self.assertEqual(response.json()["inviteEmail"], "sent")
+        self.assertEqual(self.auth.generate_password_reset_link.call_args.args[0], "sana@example.invalid")
+        sender, recipients, message = smtp.sendmail.call_args.args
+        self.assertEqual((sender, recipients), ("centre@example.invalid", ["sana@example.invalid"]))
+        self.assertIn("oobCode=abc", message)
+        self.assertIn("therapist account", message)
+        self.assertNotIn("oobCode=abc", response.text)
+
+    def test_a_failed_smtp_send_falls_back_to_the_firebase_email(self):
+        env = {"SMTP_HOST": "smtp.example", "SMTP_USER": "u", "SMTP_PASSWORD": "p"}
+        with patch.dict(os.environ, env), patch("account_invite.smtplib.SMTP", side_effect=OSError("down")):
+            response = self.client.post("/api/admin/users", json=NEW_USER)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["inviteEmail"], "client")
 
     def test_duplicate_email_is_a_conflict(self):
         self.auth.create_user.side_effect = self.auth.EmailAlreadyExistsError("exists")

@@ -146,9 +146,9 @@ def test_auth_caregiver_role_supported_in_register_and_profile(api_client):
     from routers.accounts import AccountCreate
 
     for role in ("admin", "teacher", "therapist", "parent", "caregiver"):
-        assert AccountCreate(name="Grandmother", email="cg@example.com", password="Password123!", role=role).role == role
+        assert AccountCreate(name="Grandmother", email="cg@example.com", role=role).role == role
     with pytest.raises(ValidationError):
-        AccountCreate(name="X", email="x@example.com", password="Password123!", role="superadmin")
+        AccountCreate(name="X", email="x@example.com", role="superadmin")
 
     app, client = api_client
     db = _seed_store()

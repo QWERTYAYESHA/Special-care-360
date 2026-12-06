@@ -4,15 +4,21 @@ Accounts are never self-created. An approved admin creates each login and its
 profile here, in the admin's own centre, with the Admin SDK; the Firestore rules
 refuse any client-side `users` create. If the profile write fails, the new
 login is deleted so no orphaned account is left behind.
+
+The admin does not choose a password. The login gets a long random one nobody
+knows, and the new user receives an email with a link to set their own
+(account_invite.py), then signs in with their email and that password.
 """
 import logging
 import re
+import secrets
 from datetime import datetime, timezone
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
+from account_invite import send_account_invite
 from audit import record_audit
 from firebase_admin_init import get_db, is_placeholder_mode
 from middleware.auth_middleware import require_role
@@ -27,7 +33,6 @@ EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 class AccountCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     email: str = Field(min_length=3, max_length=254)
-    password: str = Field(min_length=8, max_length=128)
     role: Literal["admin", "teacher", "therapist", "parent", "caregiver"]
     subRole: Optional[str] = Field(default=None, max_length=60)
 
@@ -55,10 +60,12 @@ def create_account(body: AccountCreate, current_user: dict = Depends(rate_limite
     from firebase_admin import auth as firebase_auth
 
     try:
-        login = firebase_auth.create_user(email=body.email, password=body.password, display_name=body.name)
+        # Random and never shown: the user replaces it through the emailed link.
+        login = firebase_auth.create_user(email=body.email, password=secrets.token_urlsafe(32),
+                                          display_name=body.name, email_verified=False)
     except firebase_auth.EmailAlreadyExistsError:
         raise HTTPException(409, "An account with this email already exists.")
-    except ValueError as err:  # e.g. password rejected by Firebase
+    except ValueError as err:  # e.g. email rejected by Firebase
         raise HTTPException(422, str(err)) from err
     except Exception as err:
         logger.exception("Firebase Auth user creation failed")
@@ -86,4 +93,5 @@ def create_account(body: AccountCreate, current_user: dict = Depends(rate_limite
 
     record_audit(db, current_user, f"user.create.{body.role}", "user", uid,
                  summary=f"Created {body.role} account for {body.email}")
-    return {"id": uid, "name": body.name, "email": body.email, "role": body.role}
+    invite = send_account_invite(firebase_auth, body.name, body.email, body.role)
+    return {"id": uid, "name": body.name, "email": body.email, "role": body.role, "inviteEmail": invite}

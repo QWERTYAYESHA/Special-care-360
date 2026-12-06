@@ -52,7 +52,7 @@ class APISecurityTests(unittest.TestCase):
             'ABCIncidentCreate': {'studentId': 's1', 'centerId': 'c1', 'loggedBy': 'a1', 'timestamp': '2026-10-06T10:00:00Z', 'antecedent': {}, 'behavior': {}, 'consequence': {}, 'severity': 1, 'durationMinutes': 1, 'location': 'Test'},
             'PanicAlertCreate': {'studentId': 's1', 'centerId': 'c1', 'reportedBy': {'uid': 'a1'}, 'emergencyType': 'Test', 'location': 'Test'},
             'PanicAlertResolve': {'resolvedBy': 'a1'}, 'NextGoalRequest': {'goalId': 'g1'},
-            'AccountCreate': {'name': 'New', 'email': 'new@example.invalid', 'password': 'long-enough-1', 'role': 'teacher'},
+            'AccountCreate': {'name': 'New', 'email': 'new@example.invalid', 'role': 'teacher'},
             'Observation': {'studentId':'s1','goalId':'g1','centerId':'c1','requestId':'test','observedStatus':'Achieved'}}
         for route in self.app.routes:
             if not hasattr(route, 'dependant'):

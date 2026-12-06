@@ -33,8 +33,6 @@ import {
   Calendar,
   FileText,
   ChevronRight,
-  Eye,
-  EyeOff,
   UserCheck
 } from "lucide-react";
 
@@ -154,6 +152,13 @@ interface ReportData {
 
 const DIAGNOSES_OPTIONS = ["Autism", "Down Syndrome", "ADHD", "Cerebral Palsy", "Other"];
 
+/** Toast text after an account is created: says whether the set-password email went out. */
+function inviteMessage(account: { name: string; email: string; inviteSent: boolean }): string {
+  return account.inviteSent
+    ? `Account created for ${account.name}. An email with a link to set their password was sent to ${account.email}.`
+    : `Account created for ${account.name}, but the set-password email could not be sent. Ask them to use "Forgot password" on the sign-in page with ${account.email}.`;
+}
+
 export default function AdminDashboard() {
   const { profile } = useAuth();
   const [activeTab, setActiveTab] = useState<"dashboard" | "students" | "fees" | "staff" | "reports" | "audit">("dashboard");
@@ -186,8 +191,6 @@ export default function AdminDashboard() {
   // --- Modals State ---
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
   const [isAddStaffOpen, setIsAddStaffOpen] = useState(false);
-  const [staffPassword, setStaffPassword] = useState("");
-  const [showStaffPassword, setShowStaffPassword] = useState(false);
   const [isAddInvoiceOpen, setIsAddInvoiceOpen] = useState(false);
   const [isConfigureFeeOpen, setIsConfigureFeeOpen] = useState(false);
 
@@ -195,8 +198,6 @@ export default function AdminDashboard() {
   const [parentMode, setParentMode] = useState<"existing" | "new">("existing");
   const [newParentName, setNewParentName] = useState("");
   const [newParentEmail, setNewParentEmail] = useState("");
-  const [newParentPassword, setNewParentPassword] = useState("");
-  const [showNewParentPassword, setShowNewParentPassword] = useState(false);
 
   const [studentForm, setStudentForm] = useState({
     firstName: "",
@@ -528,18 +529,13 @@ export default function AdminDashboard() {
     if (parentMode === "new") {
       const pName = newParentName.trim();
       const pEmail = newParentEmail.trim().toLowerCase();
-      const pPassword = newParentPassword;
 
-      if (!pName || !pEmail || !pPassword) {
-        toast.error("Please fill in parent name, email, and password.");
+      if (!pName || !pEmail) {
+        toast.error("Please fill in the parent's name and email.");
         return;
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pEmail)) {
         toast.error("Please enter a valid email for the parent.");
-        return;
-      }
-      if (pPassword.length < 8) {
-        toast.error("Parent password must be at least 8 characters long.");
         return;
       }
 
@@ -548,9 +544,8 @@ export default function AdminDashboard() {
         const createdParent = await adminDb.createParentAccount({
           name: pName,
           email: pEmail,
-          password: pPassword,
         });
-        toast.success(`Parent account created for ${createdParent.name}`, { id: "create-parent" });
+        toast.success(inviteMessage(createdParent), { id: "create-parent", duration: 6000 });
 
         setParentAccounts((current) => [
           ...current.filter((p) => p.id !== createdParent.id),
@@ -614,8 +609,6 @@ export default function AdminDashboard() {
       setParentMode("existing");
       setNewParentName("");
       setNewParentEmail("");
-      setNewParentPassword("");
-      setShowNewParentPassword(false);
       setStudentForm({
         firstName: "",
         lastName: "",
@@ -698,10 +691,6 @@ export default function AdminDashboard() {
       toast.error("Please fill in the name and email fields");
       return;
     }
-    if (!staffPassword || staffPassword.length < 8) {
-      toast.error("Password must be at least 8 characters long");
-      return;
-    }
 
     try {
       toast.loading("Creating account...", { id: "create-staff" });
@@ -709,21 +698,19 @@ export default function AdminDashboard() {
         // Caregivers are family accounts, not staff: they appear in the student
         // table's Caregivers column for linking, not in the staff directory.
         const created = await adminDb.createStaffAccount({
-          name: staffForm.name, email: staffForm.email, password: staffPassword, role: "caregiver",
+          name: staffForm.name, email: staffForm.email, role: "caregiver",
         });
         setCaregiverAccounts(current => [...current.filter(account => account.id !== created.id),
           { id: created.id, name: created.name, email: created.email, role: "caregiver", status: "approved" }]);
         setIsAddStaffOpen(false);
         setStaffForm({ name: "", subRole: "", role: "Teacher", email: "", studentsAssigned: 0, status: "Active" });
-        setStaffPassword("");
-        toast.success(`Caregiver account created for ${created.name}. Link them to a student in the Students table.`, { id: "create-staff" });
+        toast.success(`${inviteMessage(created)} Link them to a student in the Students table.`, { id: "create-staff", duration: 6000 });
         return;
       }
       const staffRole = staffForm.role;
       const createdStaff = await adminDb.createStaffAccount({
         name: staffForm.name,
         email: staffForm.email,
-        password: staffPassword,
         role: staffRole.toLowerCase() as "teacher" | "therapist" | "admin",
         subRole: staffForm.subRole || "Specialist",
       });
@@ -741,8 +728,7 @@ export default function AdminDashboard() {
       setStaff([...staff, newMember]);
       setIsAddStaffOpen(false);
       setStaffForm({ name: "", subRole: "", role: "Teacher", email: "", studentsAssigned: 0, status: "Active" });
-      setStaffPassword("");
-      toast.success(`${newMember.name} has been added!`, { id: "create-staff" });
+      toast.success(inviteMessage(createdStaff), { id: "create-staff", duration: 6000 });
       fetchStaff();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to add staff member";
@@ -2350,41 +2336,9 @@ export default function AdminDashboard() {
                         </div>
                       </div>
 
-                      <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
-                        <label style={{ fontSize: "0.7rem", fontWeight: 600 }}>Password (for Parent Login)</label>
-                        <div style={{ position: "relative" }}>
-                          <input
-                            type={showNewParentPassword ? "text" : "password"}
-                            className="glass-input"
-                            placeholder="Min 8 characters (e.g. Parent123!)"
-                            value={newParentPassword}
-                            onChange={e => setNewParentPassword(e.target.value)}
-                            required={parentMode === "new"}
-                            style={{ paddingRight: 36 }}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowNewParentPassword(!showNewParentPassword)}
-                            style={{
-                              position: "absolute",
-                              right: 8,
-                              top: "50%",
-                              transform: "translateY(-50%)",
-                              border: "none",
-                              background: "transparent",
-                              cursor: "pointer",
-                              color: "var(--text-secondary)",
-                              display: "flex",
-                              padding: 2,
-                            }}
-                          >
-                            {showNewParentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                          </button>
-                        </div>
-                        <span style={{ color: "var(--text-secondary)", fontSize: "0.7rem", marginTop: "2px" }}>
-                          Yeh email aur password parent ko unke login ke liye diya ja sakta hai.
-                        </span>
-                      </div>
+                      <span style={{ color: "var(--text-secondary)", fontSize: "0.7rem" }}>
+                        The parent will get an email with a link to set their own password, then signs in with this email.
+                      </span>
                     </div>
                   )}
                 </div>
@@ -2470,23 +2424,6 @@ export default function AdminDashboard() {
                     value={staffForm.email}
                     onChange={e => setStaffForm({ ...staffForm, email: e.target.value })}
                   />
-                </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                  <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Password</label>
-                  <div style={{ position: "relative" }}>
-                    <input
-                      type={showStaffPassword ? "text" : "password"}
-                      className="glass-input"
-                      placeholder="Min. 8 characters"
-                      required
-                      value={staffPassword}
-                      onChange={e => setStaffPassword(e.target.value)}
-                      style={{ width: "100%", paddingRight: "40px" }}
-                    />
-                    <button type="button" onClick={() => setShowStaffPassword(v => !v)} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--text-secondary)" }}>
-                      {showStaffPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  </div>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <label style={{ fontSize: "0.75rem", fontWeight: 600 }}>Status</label>
