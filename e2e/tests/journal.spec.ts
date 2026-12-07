@@ -8,7 +8,6 @@ import path from "node:path";
  * Flow (real UI, sidebar navigation only after login):
  * 1) Teacher logs in, opens Daily Care via sidebar, creates/saves a journal entry for E2E Student One.
  * 2) Parent logs in, opens Daily Care via sidebar, sees the entry in the digest (read-only).
- * 3) Caregiver logs in, opens Daily Care via sidebar, confirms they cannot write (no journal form/save).
  *
  * Notes:
  * - CSS may capitalize button text; selectors use case-insensitive regex / role names.
@@ -89,14 +88,13 @@ async function selectStudentIfNeeded(page: Page, studentName: string): Promise<v
 test.describe("Stage 4b - Daily Care Journal (local emulators)", () => {
   test.setTimeout(5 * 60 * 1000);
 
-  test("teacher creates journal, parent sees digest read-only, caregiver cannot write", async ({
+  test("teacher creates journal, parent sees digest read-only", async ({
     browser,
   }) => {
     const noteText = `E2E journal note ${Date.now()}`;
 
     let teacherContext: BrowserContext | null = null;
     let parentContext: BrowserContext | null = null;
-    let caregiverContext: BrowserContext | null = null;
 
     try {
       // ── 1) Teacher creates/saves an entry ──────────────────────────────────
@@ -192,51 +190,9 @@ test.describe("Stage 4b - Daily Care Journal (local emulators)", () => {
 
       await parentContext.close();
       parentContext = null;
-
-      // ── 3) Caregiver cannot write (read-only / no journal form) ────────────
-      caregiverContext = await browser.newContext();
-      const caregiverPage = await caregiverContext.newPage();
-
-      await loginAs(caregiverPage, {
-        roleButton: /Caregiver Login/i,
-        email: "caregiver@e2e.test",
-        expectedPath: /\/dashboard\/students/,
-      });
-
-      await openDailyCareViaSidebar(caregiverPage);
-      await selectStudentIfNeeded(caregiverPage, STUDENT_NAME);
-
-      // Caregiver is guardian and cannot edit. The journal form must not be available.
-      await expect(caregiverPage.getByRole("button", { name: /save journal|update journal/i })).toHaveCount(0);
-      await expect(caregiverPage.locator("#journal-notes")).toHaveCount(0);
-      await expect(caregiverPage.getByRole("button", { name: /fill journal/i })).toHaveCount(0);
-
-      // Caregiver should still be able to see the digest/read-only content.
-      // (The note may be visible if digest is shown; assert no write controls either way.)
-      await expect(caregiverPage.getByRole("heading", { name: /daily care journal/i })).toBeVisible({
-        timeout: ACTION_TIMEOUT,
-      });
-
-      // If digest rendered, the saved note should be visible read-only.
-      const noteVisible = await caregiverPage.getByText(noteText).first().isVisible().catch(() => false);
-      if (!noteVisible) {
-        // If not visible, still capture state; test below asserts the key "cannot write" constraints.
-        // Do not fail here on visibility alone — the primary assertion is no-write.
-      } else {
-        await expect(caregiverPage.getByText(noteText).first()).toBeVisible({ timeout: ACTION_TIMEOUT });
-      }
-
-      await caregiverPage.screenshot({
-        path: screenshotPath("journal-caregiver-readonly.png"),
-        fullPage: true,
-      });
-
-      await caregiverContext.close();
-      caregiverContext = null;
     } finally {
       await teacherContext?.close();
       await parentContext?.close();
-      await caregiverContext?.close();
     }
   });
 });

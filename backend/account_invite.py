@@ -23,7 +23,7 @@ from email.mime.text import MIMEText
 logger = logging.getLogger(__name__)
 
 ROLE_LABELS = {"admin": "administrator", "teacher": "teacher", "therapist": "therapist",
-               "parent": "parent", "caregiver": "caregiver"}
+               "parent": "parent"}
 
 
 def smtp_configured() -> bool:

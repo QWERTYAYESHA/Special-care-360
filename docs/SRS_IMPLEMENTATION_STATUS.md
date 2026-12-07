@@ -13,7 +13,7 @@ Updated: 2026-11-21. The full specification is now `docs/SRS.md`. This file reco
 | Home plan and progress videos | Family activity completion history; authenticated private progress video metadata, upload/review, and configured 30-day retention. | Backend/CI coverage. Firebase Storage enablement (Blaze), `storage.rules` deploy, secrets, and scheduled retention execution still require deployment verification. |
 | Clinical history | Student view combines therapy, ABC, daily care, IEP versions, milestone observations, regression alerts, home-plan logs, and permitted progress-video metadata into a sorted overview. Partial source failures are indicated. | Application implementation; CI build checks. Clinical summaries are intentionally compact and category data follows existing source permissions. |
 | Finance | Safepay online payment (server-verified, webhook) and manual bank transfer workflow; admin can download invoice/payment receipt and student CSV exports. | Application implementation. Safepay merchant keys, bank instructions and reconciliation require organization configuration and operational review. |
-| Caregiver role | Admin-linked caregivers (max 3 per child) with read-only family access, messages, documents and guardian notifications. | Rules emulator tests and backend unit tests. |
+| Caregiver role | Removed (Dec 2026). Family access is through the parent account only; a leftover caregiver profile or `caregiverIds` link grants nothing. | Rules emulator tests and backend unit tests check that the retired role is refused. |
 | Progress and mastery | Measured mastery %, server validation against category, per-goal progress charts, parent-readable observation history. | Backend regression tests; manual cases TC-T04/T05. |
 | Messaging, documents, reports | Append-only care-team threads; private document storage with signed links; printable progress reports. | Rules and backend unit tests. Document bucket must be configured per deployment. |
 | Reminders | 24 h and 1 h appointment reminders, de-duplicated. | Backend unit tests. Requires an always-on backend. |
@@ -24,7 +24,7 @@ Updated: 2026-11-21. The full specification is now `docs/SRS.md`. This file reco
 ## Requirements still needing real-world evidence or decisions
 
 - Organization-owned SRS sign-off and a complete requirement-by-requirement acceptance matrix against the authoritative, versioned SRS.
-- Manual user acceptance evidence from therapists, teachers, parents, caregivers and administrators, including usability and accessibility review. The plan and sign-off sheet are in `docs/UAT_PLAN.md`; sessions not yet held.
+- Manual user acceptance evidence from therapists, teachers, parents and administrators, including usability and accessibility review. The plan and sign-off sheet are in `docs/UAT_PLAN.md`; sessions not yet held.
 - Hosting, availability/uptime, recovery, load and performance measurements. Procedures are written in `docs/DEPLOYMENT.md`; production hosting and measurements are not yet done.
 - Privacy, legal, HIPAA/FERPA and Pakistan data-locality applicability review, retention policy approval, and security assessment. Implemented controls alone do not establish compliance.
 - Production Firebase, Firebase Storage (Blaze), Safepay merchant keys, bank-transfer instructions, API secrets, trusted origins, backup policy, and scheduled 30-day video deletion validation.

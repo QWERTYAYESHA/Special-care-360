@@ -1,5 +1,8 @@
 ﻿# Special Care 360 — Testing Report
 
+> **Note (7 Dec 2026):** the caregiver role was removed from the application after these tests ran.
+> Caregiver results below are kept as a historical record of what was tested at the time.
+
 ## Cover
 
 | Field | Details |

@@ -5,7 +5,6 @@ flowchart TB
         T[Teacher]
         TH[Therapist]
         P[Parent]
-        CG[Caregiver]
     end
 
     subgraph Frontend["Frontend (Next.js App Router)"]
@@ -43,7 +42,6 @@ flowchart TB
     T --> Pages
     TH --> Pages
     P --> Pages
-    CG --> Pages
 
     Pages --> Libs
     Libs -->|direct reads/writes + onSnapshot| Firestore

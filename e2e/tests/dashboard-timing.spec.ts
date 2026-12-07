@@ -83,17 +83,6 @@ const ROLES: RoleDef[] = [
       });
     },
   },
-  {
-    key: "caregiver",
-    email: "caregiver@e2e.test",
-    roleButtonName: /Caregiver Login/i,
-    expectedPath: /\/dashboard\/students/,
-    landmark: async (page: Page) => {
-      await expect(page.getByText("E2E Student One").first()).toBeVisible({
-        timeout: ACTION_TIMEOUT,
-      });
-    },
-  },
 ];
 
 type TimingRow = {

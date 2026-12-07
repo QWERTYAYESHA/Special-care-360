@@ -18,8 +18,6 @@ const ROLE_PATHS: Record<string, string[]> = {
   teacher:   ["/dashboard/students", "/dashboard/iep-builder", "/dashboard/daily-care", "/dashboard/abc-tracker", "/dashboard/panic", "/dashboard/teletherapy", "/dashboard/home-plan", "/dashboard/therapy-timeline", "/dashboard/calendar", "/dashboard/messages", "/dashboard/documents"],
   therapist: ["/dashboard/students", "/dashboard/iep-builder", "/dashboard/abc-tracker", "/dashboard/panic", "/dashboard/teletherapy", "/dashboard/home-plan", "/dashboard/therapy-timeline", "/dashboard/calendar", "/dashboard/messages", "/dashboard/documents"],
   parent:    ["/dashboard/students", "/dashboard/iep-builder", "/dashboard/daily-care", "/dashboard/abc-tracker", "/dashboard/fees", "/dashboard/teletherapy", "/dashboard/home-plan", "/dashboard/therapy-timeline", "/dashboard/calendar", "/dashboard/messages", "/dashboard/documents"],
-  // Read-only family view plus the care-team thread and shared documents.
-  caregiver: ["/dashboard/students", "/dashboard/daily-care", "/dashboard/abc-tracker", "/dashboard/messages", "/dashboard/documents"],
 };
 
 export default function DashboardLayout({

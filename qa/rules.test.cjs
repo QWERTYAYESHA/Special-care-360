@@ -174,29 +174,21 @@ test('clinical edits and directory removal cannot bypass assignment or erase chi
   await assertFails(setDoc(doc(dbOf('h2'),'teletherapySessions/new'), {...linked, therapistId:'h2'}));
 });
 
-test('caregivers see only linked children and stay read-only on clinical records', async () => {
+test('the retired caregiver role grants nothing, even with a stale caregiverIds link', async () => {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
     const batch = writeBatch(db);
-    for (const uid of ['g1', 'g2']) batch.set(doc(db, 'users', uid), { uid, role: 'caregiver', centerId: 'c1', status: 'approved' });
+    batch.set(doc(db, 'users', 'g1'), { uid: 'g1', role: 'caregiver', centerId: 'c1', status: 'approved' });
     batch.set(doc(db, 'students/s3'), { ...child, caregiverIds: ['g1'] });
     batch.set(doc(db, 'dailyCareJournals/j3'), { studentId: 's3', centerId: 'c1', parentId: 'p1', date: '2026-11-21' });
     await batch.commit();
   });
   const g1 = dbOf('g1');
-  await assertSucceeds(getDoc(doc(g1, 'students/s3')));
-  await assertSucceeds(getDocs(query(collection(g1, 'students'), where('centerId', '==', 'c1'), where('caregiverIds', 'array-contains', 'g1'))));
-  await assertSucceeds(getDocs(query(collection(g1, 'dailyCareJournals'), where('studentId', '==', 's3'), where('centerId', '==', 'c1'))));
-  await assertFails(getDoc(doc(g1, 'students/s1')));
-  await assertFails(getDocs(query(collection(g1, 'dailyCareJournals'), where('centerId', '==', 'c1'))));
-  await assertFails(setDoc(doc(g1, 'dailyCareJournals/2026-11-22_s3'), { studentId: 's3', centerId: 'c1', parentId: 'p1' }));
-  await assertFails(updateDoc(doc(g1, 'students/s3'), { caregiverIds: ['g1', 'g2'] }));
-  await assertFails(getDoc(doc(dbOf('g2'), 'students/s3')));
-  // Only an admin may link caregivers, and only to approved caregiver accounts.
-  await assertFails(updateDoc(doc(dbOf('a1'), 'students/s3'), { caregiverIds: ['t1'] }));
-  await assertSucceeds(updateDoc(doc(dbOf('a1'), 'students/s3'), { caregiverIds: ['g1', 'g2'] }));
-  await assertSucceeds(getDoc(doc(dbOf('g2'), 'students/s3')));
-  // Caregivers are created by an admin through the API, never self-registered.
+  await assertFails(getDoc(doc(g1, 'students/s3')));
+  await assertFails(getDocs(query(collection(g1, 'students'), where('centerId', '==', 'c1'), where('caregiverIds', 'array-contains', 'g1'))));
+  await assertFails(getDocs(query(collection(g1, 'dailyCareJournals'), where('studentId', '==', 's3'), where('centerId', '==', 'c1'))));
+  await assertFails(setDoc(doc(g1, 'careMessages/m_g1'), { studentId: 's3', centerId: 'c1', parentId: 'p1', senderId: 'g1', senderName: 'G', senderRole: 'caregiver', text: 'Hi', createdAt: serverTimestamp() }));
+  // No client can create a profile with any role.
   await assertFails(setDoc(doc(dbOf('newcg'), 'users/newcg'), { uid: 'newcg', role: 'caregiver', status: 'pending', centerId: 'c1' }));
 });
 

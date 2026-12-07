@@ -8,8 +8,7 @@ import path from "node:path";
  * Flow (real UI, sidebar navigation only after login):
  * 1) Teacher logs in, opens ABC Tracker via sidebar, logs an ABC incident for E2E Student One.
  * 2) Parent logs in, opens ABC Tracker via sidebar, confirms they cannot create an incident.
- * 3) Caregiver logs in, opens ABC Tracker via sidebar, confirms they cannot create an incident.
- * 4) Admin logs in, opens ABC Tracker via sidebar, confirms they can see the incident.
+ * 3) Admin logs in, opens ABC Tracker via sidebar, confirms they can see the incident.
  *
  * Notes:
  * - CSS may capitalize button text; selectors use case-insensitive regex / role names.
@@ -90,7 +89,7 @@ async function selectStudentIfNeeded(page: Page, studentName: string): Promise<v
 test.describe("Stage 4b - ABC Tracker (local emulators)", () => {
   test.setTimeout(5 * 60 * 1000);
 
-  test("teacher logs ABC incident, parent/caregiver cannot create, admin can see it", async ({
+  test("teacher logs ABC incident, parent cannot create, admin can see it", async ({
     browser,
   }) => {
     const antecedentText = `E2E ABC antecedent ${Date.now()}`;
@@ -99,7 +98,6 @@ test.describe("Stage 4b - ABC Tracker (local emulators)", () => {
 
     let teacherContext: BrowserContext | null = null;
     let parentContext: BrowserContext | null = null;
-    let caregiverContext: BrowserContext | null = null;
     let adminContext: BrowserContext | null = null;
 
     try {
@@ -210,35 +208,7 @@ test.describe("Stage 4b - ABC Tracker (local emulators)", () => {
       await parentContext.close();
       parentContext = null;
 
-      // ── 3) Caregiver cannot create an ABC incident ─────────────────────────
-      caregiverContext = await browser.newContext();
-      const caregiverPage = await caregiverContext.newPage();
-
-      await loginAs(caregiverPage, {
-        roleButton: /Caregiver Login/i,
-        email: "caregiver@e2e.test",
-        expectedPath: /\/dashboard\/students/,
-      });
-
-      await openAbcTrackerViaSidebar(caregiverPage);
-      await selectStudentIfNeeded(caregiverPage, STUDENT_NAME);
-
-      // Caregiver is read-only: no Log Incident button and no AI report button.
-      await expect(caregiverPage.locator("#abc-log-btn")).toHaveCount(0);
-      await expect(caregiverPage.getByRole("button", { name: /log incident/i })).toHaveCount(0);
-      await expect(
-        caregiverPage.getByRole("button", { name: /generate deep ai report|ai report needs/i })
-      ).toHaveCount(0);
-
-      await caregiverPage.screenshot({
-        path: screenshotPath("abc-caregiver-readonly.png"),
-        fullPage: true,
-      });
-
-      await caregiverContext.close();
-      caregiverContext = null;
-
-      // ── 4) Admin can see the incident ──────────────────────────────────────
+      // ── 3) Admin can see the incident ──────────────────────────────────────
       adminContext = await browser.newContext();
       const adminPage = await adminContext.newPage();
 
@@ -269,7 +239,6 @@ test.describe("Stage 4b - ABC Tracker (local emulators)", () => {
     } finally {
       await teacherContext?.close();
       await parentContext?.close();
-      await caregiverContext?.close();
       await adminContext?.close();
     }
   });

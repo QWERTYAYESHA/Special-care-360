@@ -4,12 +4,11 @@ flowchart LR
     Teacher([Teacher])
     Therapist([Therapist])
     Parent([Parent])
-    Caregiver([Caregiver])
 
     subgraph Auth_Admin["Auth and Admin (FR-1.x, FR-10.x)"]
         UC_Login([Login with role and approved profile])
         UC_Approve([Approve/create/offboard users])
-        UC_Assign([Link teacher/therapists/caregivers to student])
+        UC_Assign([Link teacher/therapists to student])
         UC_Audit([Review/export audit log])
     end
 
@@ -44,7 +43,6 @@ flowchart LR
     Teacher --> UC_Login
     Therapist --> UC_Login
     Parent --> UC_Login
-    Caregiver --> UC_Login
 
     Admin --> UC_Approve
     Admin --> UC_Assign
@@ -101,13 +99,3 @@ flowchart LR
     Parent --> UC_Docs
     Parent --> UC_Report
     Parent --> UC_Pay
-
-    %% Caregiver is read-only for child data plus messaging (rules + sidebar)
-    Caregiver --> UC_Profile
-    Caregiver --> UC_Digest
-    Caregiver --> UC_Msg
-    Caregiver --> UC_Docs
-
-    %% Notes from source:
-    %% - firestore.rules: caregiver can read visible child records and create careMessages/homePlanMessages/selected notifications; no clinical writes.
-    %% - Sidebar: caregiver sees Students, Daily Care, ABC Tracker, Messages, Documents & Reports only.

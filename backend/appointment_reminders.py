@@ -118,18 +118,6 @@ def due_reminders(collection: str, sessions: Iterable[tuple], now: datetime) -> 
     return due
 
 
-def _caregivers(db, student_id: str) -> list:
-    if not student_id:
-        return []
-    try:
-        student = db.collection("students").document(student_id).get().to_dict() or {}
-    except Exception:
-        logger.warning("Could not read caregivers for student %s", student_id)
-        return []
-    ids = student.get("caregiverIds") or []
-    return [uid for uid in ids if isinstance(uid, str) and uid][:3]
-
-
 def _deliver(db, reminder: Reminder) -> bool:
     """Write the marker and notifications atomically. False if already sent."""
     batch = db.batch()
@@ -141,10 +129,6 @@ def _deliver(db, reminder: Reminder) -> bool:
     recipients = []
     if reminder.parent_id:
         recipients.append((reminder.parent_id, f"{reminder.title} for {reminder.student_name} with {reminder.therapist_name} starts {reminder.when_text}."))
-    if reminder.parent_id:
-        # Caregivers an admin linked to the child hear what the guardian hears.
-        for uid in _caregivers(db, reminder.student_id):
-            recipients.append((uid, f"{reminder.title} for {reminder.student_name} with {reminder.therapist_name} starts {reminder.when_text}."))
     if reminder.therapist_id:
         recipients.append((reminder.therapist_id, f"{reminder.title} with {reminder.student_name} starts {reminder.when_text}."))
     if not recipients:

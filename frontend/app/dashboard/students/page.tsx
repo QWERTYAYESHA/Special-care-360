@@ -175,7 +175,7 @@ export default function StudentsPage() {
               {/* Tab bar */}
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" }}>
                 <div className="tab-bar">
-                  {TABS.filter((tab) => profile?.role !== "caregiver" || tab !== "Therapy Timeline").map((tab) => (
+                  {TABS.map((tab) => (
                     <button
                       key={tab}
                       className={`tab-item${activeTab === tab ? " active" : ""}`}

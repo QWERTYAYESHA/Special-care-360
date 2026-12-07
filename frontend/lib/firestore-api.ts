@@ -71,11 +71,6 @@ export interface AccessScope {
   name?: string;
 }
 
-/** Parents and the caregivers they share a child with: read-mostly family views. */
-export function isGuardian(role: string | undefined | null): boolean {
-  return role === "parent" || role === "caregiver";
-}
-
 export function scopeOf(
   profile: { role?: string; uid?: string; centerId?: string; name?: string } | null | undefined
 ): AccessScope {
@@ -140,21 +135,15 @@ async function notify(
   try {
     const student = typeof payload.studentId === "string" ? await studentsDb.get(payload.studentId) : null;
     if (!student) return;
-    // Caregivers the admin linked to the child hear what the guardian hears.
-    const recipients = recipientId === student.parentId
-      ? [recipientId, ...((student.caregiverIds as string[] | undefined) ?? [])]
-      : [recipientId];
-    for (const uid of new Set(recipients)) {
-      await addDoc(collection(db, "notifications"), {
-        recipientId: uid,
-        senderId: auth.currentUser?.uid ?? null,
-        read: false,
-        createdAt: serverTimestamp(),
-        ...payload,
-        centerId: student.centerId,
-        parentId: student.parentId,
-      });
-    }
+    await addDoc(collection(db, "notifications"), {
+      recipientId,
+      senderId: auth.currentUser?.uid ?? null,
+      read: false,
+      createdAt: serverTimestamp(),
+      ...payload,
+      centerId: student.centerId,
+      parentId: student.parentId,
+    });
   } catch (err) {
     console.warn("[notifications] delivery failed for", recipientId, err);
   }
@@ -182,7 +171,6 @@ export const studentsDb = {
     if (scope.role === "parent") constraints.push(where("centerId", "==", scope.centerId));
     if (scope.role === "teacher") constraints.push(where("teacherId", "==", scope.uid));
     if (scope.role === "therapist") constraints.push(where("therapistIds", "array-contains", scope.uid));
-    if (scope.role === "caregiver") constraints.push(where("caregiverIds", "array-contains", scope.uid));
     const snap = await getDocs(query(collection(db, "students"), ...constraints));
 
     // Resolve staff UIDs to names for display. Only admins may read the full
@@ -773,7 +761,7 @@ export const adminDb = {
    */
   createUserAccount: async (input: {
     name: string; email: string;
-    role: "admin" | "teacher" | "therapist" | "parent" | "caregiver"; subRole?: string;
+    role: "admin" | "teacher" | "therapist" | "parent"; subRole?: string;
   }): Promise<{ id: string; name: string; email: string; role: string; inviteSent: boolean }> => {
     const created: { id: string; name: string; email: string; role: string; inviteEmail?: string } =
       await adminApi("POST", "/api/admin/users", { ...input, name: input.name.trim(), email: input.email.trim() },
@@ -798,7 +786,7 @@ export const adminDb = {
 
   createStaffAccount: async ({ name, email, role, subRole }: {
     name: string; email: string;
-    role: "teacher" | "therapist" | "admin" | "caregiver"; subRole?: string; centerId?: string;
+    role: "teacher" | "therapist" | "admin"; subRole?: string; centerId?: string;
   }): Promise<{ id: string; name: string; email: string; inviteSent: boolean }> =>
     adminDb.createUserAccount({ name, email, role, subRole }),
 

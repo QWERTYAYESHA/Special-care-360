@@ -98,10 +98,10 @@ class AccountCreationTests(unittest.TestCase):
         self.assertNotIn(kwargs["password"], json.dumps(self.db.data, default=str))
         self.assertNotIn(kwargs["password"], response.text)
 
-    def test_caregiver_accounts_can_be_created(self):
+    def test_caregiver_role_is_refused(self):
         response = self.client.post("/api/admin/users", json={**NEW_USER, "role": "caregiver"})
-        self.assertEqual(response.status_code, 201, response.text)
-        self.assertNotIn("subRole", self.db.data["users/new-uid"])
+        self.assertEqual(response.status_code, 422, response.text)
+        self.assertNotIn("users/new-uid", self.db.data)
 
     def test_only_admins_may_create_accounts(self):
         self.user = TEACHER

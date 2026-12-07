@@ -135,26 +135,25 @@ def test_auth_register_and_profile_real_endpoints(api_client):
     assert "users/new_u1" not in db.data
 
 
-def test_auth_caregiver_role_supported_in_register_and_profile(api_client):
-    """SRS / firestore.rules support 5 roles including caregiver.
-
-    Updated at merge: accounts are created only by an admin through POST /api/admin/users
-    (routers/accounts.py). Check that this route accepts the caregiver role and that a
-    non-admin cannot use it.
+def test_account_roles_and_retired_caregiver_role(api_client):
+    """Accounts are created only by an admin through POST /api/admin/users
+    (routers/accounts.py). The four supported roles are accepted; the retired
+    caregiver role is refused, and a non-admin cannot use the route at all.
     """
     from pydantic import ValidationError
     from routers.accounts import AccountCreate
 
-    for role in ("admin", "teacher", "therapist", "parent", "caregiver"):
+    for role in ("admin", "teacher", "therapist", "parent"):
         assert AccountCreate(name="Grandmother", email="cg@example.com", role=role).role == role
-    with pytest.raises(ValidationError):
-        AccountCreate(name="X", email="x@example.com", role="superadmin")
+    for role in ("caregiver", "superadmin"):
+        with pytest.raises(ValidationError):
+            AccountCreate(name="X", email="x@example.com", role=role)
 
     app, client = api_client
     db = _seed_store()
     app.dependency_overrides[auth_mw.get_current_user] = lambda: {"uid": "t1", "role": "teacher", "status": "approved", "centerId": "c1"}
     r = client.post("/api/admin/users", json={
-        "name": "Grandmother", "email": "cg@example.com", "password": "Password123!", "role": "caregiver",
+        "name": "Grandmother", "email": "cg@example.com", "password": "Password123!", "role": "parent",
     })
     assert r.status_code == 403
     assert not any(k.startswith("users/") and v.get("email") == "cg@example.com" for k, v in db.data.items())
@@ -191,11 +190,12 @@ def test_real_student_access_enforces_center_and_roles():
     s_c2 = db.data["students/s_c2"]
 
     # Allowed in c1
-    for uid in ("a1", "t1", "h1", "p1", "cg1"):
+    for uid in ("a1", "t1", "h1", "p1"):
         student_access.authorize_student_data(db.data[f"users/{uid}"], s1)
 
-    # Denied in c1 (unassigned / wrong family / unlinked caregiver / unapproved)
-    for uid in ("t2", "h2", "p2", "cg2", "pending1", "disabled1", "no_center"):
+    # Denied in c1 (unassigned / wrong family / retired caregiver role, even
+    # when still listed in caregiverIds / unapproved)
+    for uid in ("t2", "h2", "p2", "cg1", "cg2", "pending1", "disabled1", "no_center"):
         with pytest.raises(HTTPException) as exc:
             student_access.authorize_student_data(db.data[f"users/{uid}"], s1)
         assert exc.value.status_code == 403
@@ -241,7 +241,7 @@ def test_validate_assignments_limits_and_center():
 
 # ── Real routers/students.py ─────────────────────────────────────────────────
 
-def test_students_list_empty_and_caregiver_access(api_client):
+def test_students_list_empty_and_retired_caregiver_denied(api_client):
     app, client = api_client
     empty_db = Store({"users/a1": {"uid": "a1", "role": "admin", "status": "approved", "centerId": "c1"}})
     app.dependency_overrides[auth_mw.get_current_user] = lambda: empty_db.data["users/a1"]
@@ -250,9 +250,7 @@ def test_students_list_empty_and_caregiver_access(api_client):
         assert r_empty.status_code == 200
         assert r_empty.json() == []
 
-    # Caregiver on GET /api/students. Updated at merge: caregivers read their linked child
-    # straight from Firestore (firestore.rules, caregiverIds); the legacy REST list is staff
-    # and parent only, so a caregiver gets 403 here rather than a centre-wide list.
+    # The caregiver role was removed: a leftover caregiver profile gets 403, not a list.
     db = _seed_store()
     app.dependency_overrides[auth_mw.get_current_user] = lambda: db.data["users/cg1"]
     with patch.object(students_router, "get_db", return_value=db):

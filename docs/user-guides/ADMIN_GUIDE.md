@@ -9,7 +9,7 @@ accounts.
 | Tab | Use it to |
 |---|---|
 | Dashboard | See centre statistics, pending approvals and recent activity |
-| Students | Enrol, edit and archive students; assign teacher, therapists and caregivers |
+| Students | Enrol, edit and archive students; assign teacher and therapists |
 | Staff | View the staff directory; add staff with login credentials |
 | Fees | Issue invoices, verify bank-transfer submissions, record payments |
 | Reports | Download CSV reports (students, invoices, payments, attendance as inferred from journals) |
@@ -25,8 +25,8 @@ Check that the person is who they claim to be (staff use `@specialcare360.com` e
 approve. Do not approve accounts you cannot verify.
 
 ### Add staff directly
-**Staff → Add Staff Member**: name, email, role (Admin/Teacher/Therapist), initial password. Give
-the password to the person securely and ask them to change it with **Forgot password**.
+**Staff → Add Staff Member**: name, email and role (Admin/Teacher/Therapist). You don't set a
+password: the person is emailed a link to set their own.
 
 ### Offboard
 Disable leavers promptly. Disabled profiles are kept so the email cannot simply re-register.
@@ -35,19 +35,13 @@ Disable leavers promptly. Disabled profiles are kept so the email cannot simply 
 - **Enrol:** Students → Add Student. Link an **existing parent** (e.g. siblings) or create a new parent
   account. The medical profile and care plan are created with the student.
 - **Assign:** in the student table choose the **teacher**, up to four **therapists** (Ctrl/Cmd+click
-  for several) and up to three **caregivers**. Only approved accounts with the right role can be
+  for several). Only approved accounts with the right role can be
   assigned; the database refuses anything else.
 - **Archive:** the delete icon archives the student. Records are kept for history and billing but no
   longer appear in daily views.
 
 Staff and families see **only** the students they are assigned to; if someone reports a missing
 child, check the assignment first.
-
-### Caregivers
-A caregiver registers with the Caregiver role. Approve them, then select them in the student's
-**Caregivers** column. They get a read-only view of that child (profile, care plan and progress,
-daily care, behaviour), plus Messages and Documents, and receive the same notifications as the
-parent. Remove a caregiver by deselecting them.
 
 ## 5. Billing
 1. **Fees → New Invoice** for a student.

@@ -18,15 +18,15 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard/students",    icon: Users, label: "Students",    roles: ["admin","teacher","therapist","parent","caregiver"] },
+  { href: "/dashboard/students",    icon: Users, label: "Students",    roles: ["admin","teacher","therapist","parent"] },
   { href: "/dashboard/iep-builder", icon: Brain, label: "IEP Builder", roles: ["admin","teacher","therapist","parent"] },
-  { href: "/dashboard/daily-care",  icon: BookOpen, label: "Daily Care",  roles: ["admin","teacher","parent","caregiver"] },
-  { href: "/dashboard/abc-tracker", icon: Brain, label: "ABC Tracker", roles: ["admin","teacher","therapist","parent","caregiver"] },
+  { href: "/dashboard/daily-care",  icon: BookOpen, label: "Daily Care",  roles: ["admin","teacher","parent"] },
+  { href: "/dashboard/abc-tracker", icon: Brain, label: "ABC Tracker", roles: ["admin","teacher","therapist","parent"] },
   { href: "/dashboard/therapy-timeline", icon: Calendar, label: "Dynamic Therapy Timeline", roles: ["admin","teacher","therapist","parent"] },
   { href: "/dashboard/teletherapy", icon: Video, label: "Teletherapy",  roles: ["admin","therapist","teacher","parent"] },
   { href: "/dashboard/home-plan",   icon: Home, label: "Home Plan",    roles: ["admin","therapist","teacher","parent"] },
-  { href: "/dashboard/messages",    icon: MessageSquare, label: "Messages", roles: ["admin","teacher","therapist","parent","caregiver"] },
-  { href: "/dashboard/documents",   icon: FileText, label: "Documents & Reports", roles: ["admin","teacher","therapist","parent","caregiver"] },
+  { href: "/dashboard/messages",    icon: MessageSquare, label: "Messages", roles: ["admin","teacher","therapist","parent"] },
+  { href: "/dashboard/documents",   icon: FileText, label: "Documents & Reports", roles: ["admin","teacher","therapist","parent"] },
   { href: "/dashboard/fees",        icon: Receipt, label: "Fees & Billing", roles: ["parent"] },
   { href: "/dashboard/admin/alerts",icon: Bell, label: "Alerts",      roles: ["admin"] },
   { href: "/dashboard/admin",       icon: Key, label: "Admin Panel", roles: ["admin"] },
@@ -73,7 +73,6 @@ export default function Sidebar() {
     teacher: "#7bc4c4",
     therapist: "#b8a8d4",
     parent: "#9b8ec4",
-    caregiver: "#c9a46b",
   };
   const roleColor = roleColors[profile?.role || "admin"] || "#7bc4c4";
 

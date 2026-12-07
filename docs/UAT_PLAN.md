@@ -13,13 +13,12 @@ sheet are ready; the sessions themselves still have to be held and recorded.
 | Teacher | 2 | Classroom staff |
 | Therapist | 2 | Speech / occupational / behavioural therapists |
 | Parent | 3 | Volunteer families (using synthetic child records — see §3) |
-| Caregiver | 1 | A relative of a volunteer family |
 
 ## 2. Environment
 - Production-like Firebase project (not the development project), latest `firestore.rules` and
   indexes deployed, backend running continuously with the service account, SMTP and the private
   `student-documents` bucket configured.
-- Participants use their own phones for at least the parent/caregiver sessions, with the app
+- Participants use their own phones for at least the parent sessions, with the app
   installed to the home screen (TC-P05).
 
 ## 3. Data and privacy
@@ -33,7 +32,7 @@ sheet are ready; the sessions themselves still have to be held and recorded.
 | 1 | 60 min | Admin | S1, S2, S10, S11 |
 | 2 | 60 min | Teachers | S3, S4, S5, S9 |
 | 3 | 60 min | Therapists | S6, S7, S8, S9 |
-| 4 | 45 min | Parents + caregiver | S9, S12, S13, S14 |
+| 4 | 45 min | Parents | S9, S12, S13, S14 |
 | 5 | 30 min | All | Retest of any failed scenarios |
 
 ## 5. Scenarios
@@ -41,7 +40,7 @@ Each scenario maps to manual test cases in `special_care_360_testing/Special_Car
 
 | ID | Scenario (task given to the participant) | Role | Test cases | Acceptance criterion |
 |---|---|---|---|---|
-| S1 | "Create an account for the new teacher and assign them to Ali; link Ali's grandmother as caregiver." | Admin | TC-A10, TC-A15 | Done unaided in ≤5 min; new teacher can log in |
+| S1 | "Create an account for the new teacher and assign them to Ali." | Admin | TC-A10 | Done unaided in ≤5 min; new teacher can log in |
 | S2 | "Enrol a new child whose sibling is already at the centre." | Admin | TC-A04, TC-A11 | Existing parent reused, no duplicate account |
 | S3 | "Record today's lunch, mood and notes for Ali." | Teacher | TC-T01 | Parent receives the notification |
 | S4 | "Log the incident you just saw (role-play card) including what in the room set it off." | Teacher | TC-T02 | All fields incl. sensory factors saved |
@@ -49,7 +48,7 @@ Each scenario maps to manual test cases in `special_care_360_testing/Special_Car
 | S6 | "Ali's behaviour has been worse in the afternoons — check whether noise is a factor." | Therapist | TC-T03 | Correct filters used; participant states the answer |
 | S7 | "Update Ali's care plan and finalise his IEP." | Therapist | TC-TH01 | Family notified; finalised version locked |
 | S8 | "Schedule tomorrow's teletherapy and share the assessment PDF with the family." | Therapist | TC-TH02, TC-TH05 | Reminder received; parent downloads the PDF |
-| S9 | "Ask the team a question about Ali's medication." | All | TC-P02, TC-C02 | Message seen live by the others |
+| S9 | "Ask the team a question about Ali's medication." | All | TC-P02 | Message seen live by the others |
 | S10 | "Find out who changed Ali's care plan this week and export it." | Admin | TC-A14 | Correct entry found; CSV opens |
 | S11 | "A child is having a medical emergency." (staff trigger; admin responds) | Admin + staff | TC-T06 | Admin alerted within 10 s; alert resolved |
 | S12 | "Install the app on your phone and check how today went for your child." | Parent | TC-P05 | Installed; digest read without help |

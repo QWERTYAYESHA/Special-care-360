@@ -25,7 +25,7 @@ On a phone, install the app: Chrome → **Install app**, or Safari → **Share �
 
 ### Submit the daily care journal
 **Daily Care** → student → today's date. Record each meal (or **not observed**), add mood entries
-through the day, hygiene and notes → **Submit**. The parent and any linked caregivers are notified.
+through the day, hygiene and notes → **Submit**. The parent is notified.
 Submitting again for the same day replaces that day's journal.
 
 ### Record medication
@@ -75,7 +75,7 @@ Plan** stores it on the care plan. If the AI service is unavailable you get fact
   join at the time; write the session summary afterwards.
 - **Dynamic Therapy Timeline:** schedule in-centre sessions; conflicts for you or the child are
   flagged.
-- Reminders go automatically to you, the parent and linked caregivers 24 h and 1 h before.
+- Reminders go automatically to you and the parent 24 h and 1 h before.
 
 ### Home plan
 **Home Plan** → assign an activity with instructions and frequency. Follow the parent's logs and

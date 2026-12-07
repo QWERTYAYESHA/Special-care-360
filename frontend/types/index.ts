@@ -1,6 +1,6 @@
 // ─── Shared TypeScript types for Special Care 360 ────────────────────────────
 
-export type Role = "admin" | "teacher" | "therapist" | "parent" | "caregiver";
+export type Role = "admin" | "teacher" | "therapist" | "parent";
 export type Status = "active" | "resolved" | "pending" | "approved";
 
 // ─── User ──────────────────────────────────────────────────────────────────

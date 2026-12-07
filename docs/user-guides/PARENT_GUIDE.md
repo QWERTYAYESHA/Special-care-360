@@ -1,23 +1,16 @@
-# Special Care 360 — Guide for Parents and Caregivers
+# Special Care 360 — Guide for Parents
 
-This guide is for a child's **parent** (guardian) and for **caregivers** — relatives or home carers
-the centre has linked to the child. Where the two differ, it says so.
+This guide is for a child's **parent** (guardian).
 
 ## 1. Getting started
 
-### Create your account
-1. Open the Special Care 360 website and select **Register**.
-2. Enter your name, email and a password (at least 8 characters).
-3. For **Role**, choose **Parent** or **Caregiver (family / home carer)**.
-4. Enter the **Center ID** the centre gave you (for example `center-001`).
-5. Submit. You will see **Awaiting Approval** — this is normal.
-
-The centre checks every new account before it can see any child's information. Once approved:
-- a **parent** is linked to their child when the centre enrols the child;
-- a **caregiver** is linked by the centre to the specific child (up to three caregivers per child).
+### Your account
+You don't register yourself: the centre creates your account and links it to your child when the
+child is enrolled. You then receive an email with a link to **set your own password**. The link
+works once; if it has expired, use **Forgot password** on the login page.
 
 ### Log in
-1. Select **Parent Login** or **Caregiver Login**.
+1. Select **Parent Login**.
 2. Enter your email and password.
 
 If you see "Incorrect email or password", check both and try again. The message is deliberately the
@@ -40,15 +33,15 @@ pages.
 
 ## 2. What you can see
 
-| Page | Parent | Caregiver |
-|---|---|---|
-| Students — your child's profile, medical and emergency info, care plan and progress chart | View | View |
-| Daily Care — the day's meals, mood, hygiene and notes | View | View |
-| ABC Tracker — behaviour incidents and patterns | View | View |
-| Messages — talk to the care team | Yes | Yes |
-| Documents & Reports — shared files and progress reports | Yes | Yes |
-| IEP Builder, Therapy Timeline, Teletherapy, Home Plan | Yes | — |
-| Fees & Billing | Yes | — |
+| Page | What you can do |
+|---|---|
+| Students — your child's profile, medical and emergency info, care plan and progress chart | View |
+| Daily Care — the day's meals, mood, hygiene and notes | View |
+| ABC Tracker — behaviour incidents and patterns | View |
+| Messages — talk to the care team | Read and send |
+| Documents & Reports — shared files and progress reports | View and upload |
+| IEP Builder, Therapy Timeline, Teletherapy, Home Plan | Yes |
+| Fees & Billing | Yes |
 
 You only ever see your own child. Nothing on these pages is example data: if a section is empty,
 nothing has been recorded yet; if something fails to load, the page says so.
@@ -70,7 +63,7 @@ for example, whether incidents cluster in the afternoon or around noise.
 
 ### Message the care team
 **Messages** → your child → type and press **Enter**. Everyone on your child's team (parent,
-caregivers, teacher, therapists, centre admins) sees it and is notified. Messages cannot be edited
+teacher, therapists, centre admins) sees it and is notified. Messages cannot be edited
 or deleted, so check before sending. For emergencies, phone the centre.
 
 ### Share or download documents
@@ -101,8 +94,7 @@ icon at the top). Select a notification to open the related page.
 ## 4. Privacy
 - Use your own account; don't share passwords.
 - Every view of a child's record and every change is logged, and centre admins can review that log.
-- Ask the centre if you want a caregiver added or removed.
 
 ## 5. Getting help
-Contact the centre administrator for account approval, linking a child or caregiver, billing
+Contact the centre administrator for account access, linking a child, billing
 questions, or anything that looks wrong in your child's records.

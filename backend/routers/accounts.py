@@ -33,7 +33,7 @@ EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 class AccountCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     email: str = Field(min_length=3, max_length=254)
-    role: Literal["admin", "teacher", "therapist", "parent", "caregiver"]
+    role: Literal["admin", "teacher", "therapist", "parent"]
     subRole: Optional[str] = Field(default=None, max_length=60)
 
     @field_validator("name", "subRole")

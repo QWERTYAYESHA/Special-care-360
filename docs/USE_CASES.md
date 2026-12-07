@@ -3,7 +3,7 @@
 Version 1.1 · 21 November 2026. Requirement IDs refer to `docs/SRS.md`; test IDs refer to the
 manual (TC-A/T/TH/P/C) and automated (TC-AUTH/SA/MED/…) test reports.
 
-Actors: **Admin**, **Teacher**, **Therapist**, **Parent**, **Caregiver**, **System** (backend
+Actors: **Admin**, **Teacher**, **Therapist**, **Parent**, **System** (backend
 scheduled jobs), **AI service** (Gemini/Cohere).
 
 ---
@@ -19,10 +19,9 @@ scheduled jobs), **AI service** (Gemini/Cohere).
 - **Postcondition:** pending profile; no access to any child data.
 
 ## UC-02 Approve a user and assign access
-- **Actor:** Admin · **Requirements:** FR-1.7, FR-1.8, FR-2.1 · **Tests:** TC-A10, TC-A11, TC-A15
+- **Actor:** Admin · **Requirements:** FR-1.7, FR-2.1 · **Tests:** TC-A10, TC-A11, TC-A15
 - **Main flow:** 1) Admin opens Admin Panel; pending users are listed. 2) Admin approves.
-  3) For staff: admin assigns them to students (teacher, up to four therapists). For a caregiver:
-  admin selects them in the student's Caregivers column (up to three).
+  3) For staff: admin assigns them to students (teacher, up to four therapists).
 - **Alternatives:** 3a) Selected account is not an approved member of the right role → rules refuse.
 - **Postcondition:** user can log in and sees only assigned children.
 
@@ -43,7 +42,7 @@ scheduled jobs), **AI service** (Gemini/Cohere).
 ## UC-05 Record a daily care journal
 - **Actor:** Teacher · **Requirements:** FR-3.1, FR-3.2 · **Tests:** TC-DC-01–09, TC-T01
 - **Main flow:** 1) Teacher selects an assigned student and today's date. 2) Records meals, mood
-  timeline, hygiene, notes. 3) Submits. 4) System saves and notifies parent and caregivers.
+  timeline, hygiene, notes. 3) Submits. 4) System saves and notifies the parent.
 - **Alternatives:** 1a) Student not assigned → not listed. 2a) Meal not observed → marked as such.
 
 ## UC-06 Administer medication / missed dose
@@ -90,7 +89,7 @@ scheduled jobs), **AI service** (Gemini/Cohere).
 ## UC-12 Receive appointment reminders
 - **Actor:** System · **Requirements:** FR-7.3 · **Tests:** `test_appointment_reminders.py`, TC-TH02
 - **Main flow:** 1) Every 5 minutes the system scans scheduled sessions. 2) For a session 24 h or 1 h
-  away it writes one marker and notifications to parent, linked caregivers and therapist.
+  away it writes one marker and notifications to parent and therapist.
 - **Alternatives:** 2a) Marker already exists → nothing sent (no duplicates). 2b) Session rescheduled
   → reminders follow the new time.
 
@@ -100,7 +99,7 @@ scheduled jobs), **AI service** (Gemini/Cohere).
   video. 3) Therapist reviews adherence, replies in the thread and gives video feedback.
 
 ## UC-14 Message the care team
-- **Actors:** Parent, Caregiver, Teacher, Therapist, Admin · **Requirements:** FR-8.1 · **Tests:** TC-P02, TC-C02
+- **Actors:** Parent, Teacher, Therapist, Admin · **Requirements:** FR-8.1 · **Tests:** TC-P02
 - **Main flow:** 1) Member opens Messages and selects the child. 2) Types and sends. 3) Message
   appears live for all members; others receive a notification.
 - **Alternatives:** 2a) Empty or over 2,000 characters → refused.

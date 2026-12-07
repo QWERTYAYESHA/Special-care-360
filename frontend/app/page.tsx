@@ -7,11 +7,10 @@ import toast from "react-hot-toast";
 import { sendPasswordResetEmail } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 
-import { Users, GraduationCap, Brain, Shield, Lock, Eye, EyeOff, HeartHandshake, Hourglass, KeyRound, ArrowLeft, MailCheck } from "lucide-react";
+import { Users, GraduationCap, Brain, Shield, Lock, Eye, EyeOff, Hourglass, KeyRound, ArrowLeft, MailCheck } from "lucide-react";
 
 const ROLES = [
   { id: "parent",    label: "Parent Login",    icon: Users, desc: "View your child's progress" },
-  { id: "caregiver", label: "Caregiver Login", icon: HeartHandshake, desc: "Follow a child you help care for" },
   { id: "teacher",   label: "Teacher Login",   icon: GraduationCap, desc: "Manage daily care & journals" },
   { id: "therapist", label: "Therapist Login",  icon: Brain, desc: "Track behavioral patterns" },
   { id: "admin",     label: "Admin Login",     icon: Shield, desc: "Full center management" },
