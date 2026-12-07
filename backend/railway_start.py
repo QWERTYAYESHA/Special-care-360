@@ -13,7 +13,10 @@ A variable that is present but is not valid JSON stops the start-up with a
 message naming the variable (never its contents), which is easier to diagnose
 than the backend failing later on a half-pasted key.
 
-    python railway_start.py            # binds 0.0.0.0:$PORT (default 8000)
+    python railway_start.py [uvicorn options]   # binds 0.0.0.0:$PORT (default 8000)
+
+The Docker image starts through this script too (Railway builds backend/ with
+its Dockerfile), so the variables work whichever way the host builds it.
 """
 import json
 import os
@@ -53,8 +56,9 @@ def main() -> None:
     print(f"[start] secret files written from: {', '.join(used) or 'none'}", flush=True)
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
     port = os.environ.get("PORT", "8000")
+    # Extra arguments (the Dockerfile's --workers, --proxy-headers, ...) go to uvicorn.
     os.execvp(sys.executable, [sys.executable, "-m", "uvicorn", "main:app",
-                               "--host", "0.0.0.0", "--port", port])
+                               "--host", "0.0.0.0", "--port", port, *sys.argv[1:]])
 
 
 if __name__ == "__main__":
