@@ -151,10 +151,19 @@ class AISafetyTests(unittest.TestCase):
             self.assertEqual(response.status_code, 502, text[:60])
             self.assertNotIn("goals", response.json())
 
-    def test_goal_area_matching_ignores_case_only(self):
-        with self.provider(reply({"summary": "s", "goals": [goal(goalArea="motor skills")]})):
+    def test_goal_area_variants_map_to_the_allowed_areas(self):
+        # Found by the live evaluation: the model writes "Social Skills" for "Social".
+        for written, expected in (("motor skills", "Motor Skills"), ("Fine Motor Skills", "Motor Skills"),
+                                  ("Social Skills", "Social"), ("Behavior Management", "Emotional Regulation"),
+                                  ("Self-care", "Daily Living")):
+            with self.provider(reply({"summary": "s", "goals": [goal(goalArea=written)]})):
+                response = self.client.post("/ai-insights/iep/s1")
+            self.assertEqual(response.json()["goals"][0]["goalArea"], expected, written)
+
+    def test_unrecognised_goal_area_is_still_rejected(self):
+        with self.provider(reply({"summary": "s", "goals": [goal(goalArea="Astrology")]})):
             response = self.client.post("/ai-insights/iep/s1")
-        self.assertEqual(response.json()["goals"][0]["goalArea"], "Motor Skills")
+        self.assertEqual(response.status_code, 502)
 
     # 1.7 — configuration and error hygiene
     def test_abc_analysis_needs_only_the_cohere_key_and_falls_back_to_counts(self):

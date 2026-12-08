@@ -209,9 +209,26 @@ def _text(value, name: str, limit: int, required: bool = True) -> str:
     return value
 
 
+# Variants the model writes for the same areas. They mirror the IEP Builder's own labels
+# ("Fine & Gross Motor Skills", "Emotional Regulation & Behavior", "Social Interaction &
+# Play"...). Checked in order; anything that matches none is still rejected.
+GOAL_AREA_KEYWORDS = [
+    ("Communication & Speech", ("communicat", "speech", "language")),
+    ("Motor Skills", ("motor",)),
+    ("Emotional Regulation", ("emotion", "behavio", "regulat")),
+    ("Social", ("social", "play")),
+    ("Cognitive", ("cognit", "academic")),
+    ("Daily Living", ("daily living", "self-care", "self care", "independen", "life skill")),
+]
+
+
 def _goal_area(value) -> str:
+    text = str(value or "").strip().lower()
     for area in GOAL_AREAS:
-        if str(value or "").strip().lower() == area.lower():
+        if text == area.lower():
+            return area
+    for area, keywords in GOAL_AREA_KEYWORDS:
+        if any(k in text for k in keywords):
             return area
     raise AIOutputError(f"goalArea {str(value)[:40]!r} is not one of the allowed areas")
 

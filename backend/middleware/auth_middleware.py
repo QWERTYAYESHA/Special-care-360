@@ -2,20 +2,32 @@
 from typing import Optional
 import asyncio
 from fastapi import HTTPException, Header
+from firebase_admin import auth as firebase_auth
 from firebase_admin_init import verify_token, get_db
+
+# The first check after start-up downloads Google's signing keys and asks Firebase
+# whether the token was revoked, which can exceed a few seconds.
+VERIFY_TIMEOUT_S = 15
+
+# Failures that say nothing about the token itself: the check could not be completed.
+_CHECK_UNAVAILABLE = (asyncio.TimeoutError, firebase_auth.CertificateFetchError, ConnectionError)
 
 
 async def get_verified_identity(authorization: Optional[str] = Header(None)) -> dict:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(401, "Missing or invalid Authorization header")
     try:
-        claims = await asyncio.wait_for(asyncio.to_thread(verify_token, authorization[7:]), timeout=5)
-        uid = claims.get("uid")
-        if not isinstance(uid, str) or not uid or "/" in uid:
-            raise ValueError("Invalid identity")
-        return {"uid": uid, "email": claims.get("email", ""), "claims": claims}
+        claims = await asyncio.wait_for(asyncio.to_thread(verify_token, authorization[7:]),
+                                        timeout=VERIFY_TIMEOUT_S)
+    except _CHECK_UNAVAILABLE:
+        raise HTTPException(503, "Sign-in could not be verified just now. Please try again.",
+                            headers={"Retry-After": "10"})
     except Exception:
         raise HTTPException(401, "Invalid or revoked token")
+    uid = claims.get("uid")
+    if not isinstance(uid, str) or not uid or "/" in uid:
+        raise HTTPException(401, "Invalid or revoked token")
+    return {"uid": uid, "email": claims.get("email", ""), "claims": claims}
 
 
 

@@ -2,7 +2,9 @@ import logging
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from google.api_core import exceptions as google_errors
 from fastapi.middleware.cors import CORSMiddleware
 from firebase_admin_init import init_firebase
 import jobs
@@ -50,6 +52,26 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ── Database unavailable ──────────────────────────────────────────────────────
+# Firestore quota, overload and timeout errors become a 503 with a readable
+# message. Left unhandled they surface as a bare 500 without CORS headers, which
+# the browser can only report as "Failed to fetch".
+_DB_UNAVAILABLE = (google_errors.ResourceExhausted, google_errors.ServiceUnavailable,
+                   google_errors.DeadlineExceeded)
+
+
+async def database_unavailable(_request: Request, exc: Exception) -> JSONResponse:
+    logger.warning("Database unavailable: %s", exc)
+    return JSONResponse(
+        status_code=503,
+        headers={"Retry-After": "60"},
+        content={"detail": "The database is temporarily unavailable. Nothing was saved; please try again shortly."},
+    )
+
+
+for _error in _DB_UNAVAILABLE:
+    app.add_exception_handler(_error, database_unavailable)
 
 # Mount all routers
 app.include_router(auth.router)
