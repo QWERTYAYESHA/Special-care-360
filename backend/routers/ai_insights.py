@@ -212,13 +212,6 @@ class MilestoneSchema(BaseModel):
     targetDate: str = ""
 
 
-class GoalCorrelationSchema(BaseModel):
-    """The input the model says a goal responds to. Text only: the model's own
-    'confidence' numbers are not measurements, so none are produced or shown."""
-    correlatedPillar: str
-    factor: str
-
-
 class GeneratedIEPGoal(BaseModel):
     id: str
     goalArea: str
@@ -226,7 +219,6 @@ class GeneratedIEPGoal(BaseModel):
     targetTimeframe: str
     measurementMethod: str
     rationale: str
-    correlation: Optional[GoalCorrelationSchema] = None
     milestones: list[MilestoneSchema] = []
     status: str = "In Progress"
     progressPercent: int = 0
@@ -249,13 +241,6 @@ def validate_goal(raw, id_prefix: str) -> GeneratedIEPGoal:
             targetDate=_text(m.get("targetDate"), "milestone targetDate", MAX_SHORT, required=False),
         ))
 
-    correlation = None
-    corr = raw.get("correlation")
-    if isinstance(corr, dict) and corr.get("correlatedPillar") in PILLARS:
-        factor = _text(corr.get("factor"), "correlation factor", MAX_TITLE, required=False)
-        if factor:
-            correlation = GoalCorrelationSchema(correlatedPillar=corr["correlatedPillar"], factor=factor)
-
     return GeneratedIEPGoal(
         id=f"{id_prefix}_{uuid.uuid4().hex[:8]}",
         goalArea=_goal_area(raw.get("goalArea")),
@@ -263,7 +248,6 @@ def validate_goal(raw, id_prefix: str) -> GeneratedIEPGoal:
         targetTimeframe=_text(raw.get("targetTimeframe"), "targetTimeframe", MAX_SHORT),
         measurementMethod=_text(raw.get("measurementMethod"), "measurementMethod", MAX_TEXT),
         rationale=_text(raw.get("rationale"), "rationale", MAX_TEXT),
-        correlation=correlation,
         milestones=milestones,
     )
 
@@ -465,7 +449,6 @@ GOAL_SCHEMA = """{
       "targetTimeframe": "e.g. 3 Months",
       "measurementMethod": "- bullet\\n- bullet",
       "rationale": "- bullet naming the recorded input this responds to\\n- bullet",
-      "correlation": {"correlatedPillar": "Clinical | Behavioral | Regression | Multi-Pillar", "factor": "the specific recorded item"},
       "milestones": [{"description": "step 1", "targetDate": "Month 1"}, {"description": "step 2", "targetDate": "Month 2"}]
     }""" % " | ".join(GOAL_AREAS)
 
