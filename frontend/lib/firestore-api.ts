@@ -769,7 +769,6 @@ export const adminDb = {
     if (created.inviteEmail === "sent") return { ...created, inviteSent: true };
     return { ...created, inviteSent: await sendSetPasswordEmail(created.email) };
   },
->>>>>>> origin/main
 
   /**
    * Link (or replace) a student's parent. The API rewrites parentId on the
