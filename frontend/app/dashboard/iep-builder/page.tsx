@@ -74,6 +74,8 @@ export default function IEPBuilderPage() {
 
   const isTherapist = profile?.role === "therapist";
   const canEdit = isTherapist;
+  // Finalized version history is an audit view, restricted to admins.
+  const isAdmin = profile?.role === "admin";
   const smartWarnings = goals.flatMap((goal, index) =>
     smartCompletenessWarnings(goal).map((message) => ({ goal: index + 1, message }))
   );
@@ -144,10 +146,12 @@ export default function IEPBuilderPage() {
         }
       }
 
-      try {
-        versionData = await iepDb.listIEPRecords(selectedStudentId) as Array<Record<string, unknown> & { id: string }>;
-      } catch (e) {
-        console.warn("Could not load finalized IEP history:", e);
+      if (profile?.role === "admin") {
+        try {
+          versionData = await iepDb.listIEPRecords(selectedStudentId) as Array<Record<string, unknown> & { id: string }>;
+        } catch (e) {
+          console.warn("Could not load finalized IEP history:", e);
+        }
       }
 
       if (!active) return;
@@ -1347,19 +1351,6 @@ export default function IEPBuilderPage() {
 
           {/* Action Footer for Saving / Finalizing */}
           {goals.length > 0 && canEdit && (
-            <div className="glass-card" style={{ padding: "14px 18px", borderLeft: `4px solid ${smartWarnings.length ? "var(--warning)" : "var(--success)"}` }}>
-              <strong style={{ color: "var(--primary-dark)" }}>SMART completeness review</strong>
-              <p style={{ margin: "6px 0", fontSize: "0.82rem", color: "var(--text-secondary)" }}>
-                These drafting prompts check for observable wording, measurement detail, relevance and a timeframe. They do not rate clinical quality; therapist review remains required.
-              </p>
-              {smartWarnings.length > 0 ? (
-                <ul style={{ margin: 0, paddingLeft: 20, fontSize: "0.8rem", color: "var(--text-secondary)" }}>
-                  {smartWarnings.map((warning, index) => <li key={`${warning.goal}-${index}`}>Goal {warning.goal}: {warning.message}</li>)}
-                </ul>
-              ) : <span style={{ fontSize: "0.8rem", color: "var(--success)" }}>No completeness reminders. Confirm clinical appropriateness before finalizing.</span>}
-            </div>
-          )}
-          {goals.length > 0 && canEdit && (
             <div
               className="glass-card"
               style={{
@@ -1403,7 +1394,7 @@ export default function IEPBuilderPage() {
             </div>
           )}
 
-          {iepVersions.length > 0 && (
+          {isAdmin && iepVersions.length > 0 && (
             <div className="glass-card" style={{ padding: "16px 20px" }}>
               <h3 style={{ margin: "0 0 12px", fontSize: "0.95rem", color: "var(--primary-dark)" }}>Finalized IEP version history</h3>
               <ol style={{ margin: 0, paddingLeft: 22, display: "grid", gap: 8 }}>

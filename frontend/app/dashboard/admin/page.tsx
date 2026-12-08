@@ -276,6 +276,28 @@ export default function AdminDashboard() {
     }
   }, [profile]);
 
+  const fetchLinkedAccounts = useCallback(async () => {
+    if (!profile) return;
+    try {
+      const data = await adminDb.listAllUsers(profile.centerId || "center-001");
+      const approved = data
+        .map((user: Record<string, unknown>) => ({
+          id: user.id as string,
+          name: (user.name as string) ?? "",
+          email: (user.email as string) ?? "",
+          role: (user.role as string) ?? "",
+          status: (user.status as string) ?? "",
+        }))
+        .filter((user) => user.status === "approved");
+      setParentAccounts(approved.filter((user) => user.role === "parent"));
+      setTherapistAccounts(approved.filter((user) => user.role === "therapist"));
+      setTeacherAccounts(approved.filter((user) => user.role === "teacher"));
+    } catch (err) {
+      console.error("Failed to load approved parent and therapist accounts", err);
+      toast.error("Could not load approved parent and therapist accounts.");
+    }
+  }, [profile]);
+
   // --- Fetch Students from Firestore ---
   useEffect(() => {
     if (!profile) return;

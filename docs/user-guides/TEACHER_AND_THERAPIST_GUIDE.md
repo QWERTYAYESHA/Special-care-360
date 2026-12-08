@@ -45,8 +45,6 @@ factor. "Showing X of Y" tells you how many incidents the filter kept.
 
 ### Record goal progress (mastery %)
 **Students** → student → **Care Plan**:
-- **Current goals: record measured progress** — enter the percentage of trials the child succeeded
-  in (0–100) and save.
 - **Mastered goals** — choose how the child did and, if you measured it, enter **Measured %**.
   A typed percentage takes precedence over the category: 80 % or more = Achieved, 40–79 % = In
   Progress, below 40 % = Not demonstrated.

@@ -18,9 +18,8 @@ import {
   AlertTriangle,
   Clock,
   Send,
-  Target,
 } from "lucide-react";
-import GoalProgressChart, { MASTERY_THRESHOLD, statusForPercent } from "./GoalProgressChart";
+import GoalProgressChart from "./GoalProgressChart";
 import toast from "react-hot-toast";
 
 interface Props {
@@ -57,6 +56,54 @@ const PERFORMANCE_OPTIONS: {
   },
 ];
 
+function PerformanceOptionButton({
+  option,
+  selected,
+  onSelect,
+}: {
+  option: (typeof PERFORMANCE_OPTIONS)[number];
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const Icon = option.icon;
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      style={{
+        display: "flex",
+        alignItems: "flex-start",
+        gap: "10px",
+        padding: "10px 12px",
+        borderRadius: "8px",
+        border: `1.5px solid ${selected ? option.color : "rgba(0,0,0,0.08)"}`,
+        background: selected ? `${option.color}12` : "#ffffff",
+        cursor: "pointer",
+        textAlign: "left",
+        transition: "all 0.15s ease",
+      }}
+    >
+      <Icon
+        size={18}
+        style={{
+          color: selected ? option.color : "var(--text-secondary)",
+          flexShrink: 0,
+          marginTop: "2px",
+        }}
+      />
+      <div style={{ flex: 1 }}>
+        <div style={{ fontWeight: 700, fontSize: "0.84rem", color: selected ? option.color : "var(--text-primary)" }}>
+          {option.label}
+        </div>
+        <div style={{ fontSize: "0.72rem", color: "var(--text-secondary)", marginTop: "2px" }}>
+          {option.badge}
+        </div>
+      </div>
+    </button>
+  );
+}
+
 export default function TeacherCarePlanTab({
   studentId,
   studentName,
@@ -67,12 +114,8 @@ export default function TeacherCarePlanTab({
   const achievedGoals: IEPGoal[] = Array.isArray(carePlan.achievedGoals) ? carePlan.achievedGoals : [];
   const activeGoals: IEPGoal[] = (Array.isArray(carePlan.goals) ? carePlan.goals : []).filter((g) => g.status !== "Achieved");
 
-  // Selected performance per goal: { [goalId]: "Achieved" | "In Progress" | "Failed/Declined" }
+  // Selected skill performance per goal: { [goalId]: "Achieved" | "Failed/Declined" }
   const [selectedStatus, setSelectedStatus] = useState<Record<string, MilestoneObservationStatus>>({});
-  // Notes per goal: { [goalId]: string }
-  const [notes, setNotes] = useState<Record<string, string>>({});
-  // Measured mastery percentage per goal, as typed (empty = not measured)
-  const [percent, setPercent] = useState<Record<string, string>>({});
   // Saving state per goal: { [goalId]: boolean }
   const [savingGoalId, setSavingGoalId] = useState<string | null>(null);
 
@@ -104,23 +147,10 @@ export default function TeacherCarePlanTab({
       .catch((err) => console.error("Could not load observation history:", err));
   }, [studentId, resolvedCenterId]);
 
-  const measuredFor = (goalId: string): number | null => {
-    const raw = (percent[goalId] ?? "").trim();
-    if (raw === "") return null;
-    const value = Number(raw);
-    return Number.isInteger(value) && value >= 0 && value <= 100 ? value : NaN;
-  };
-
   const handleRecordStatus = async (goal: IEPGoal) => {
-    const measured = measuredFor(goal.id);
-    if (Number.isNaN(measured)) {
-      toast.error("Mastery percentage must be a whole number from 0 to 100.");
-      return;
-    }
-    // A measured percentage decides the status; otherwise the selected category does.
-    const currentStatus = measured !== null ? statusForPercent(measured) : selectedStatus[goal.id];
+    const currentStatus = selectedStatus[goal.id];
     if (!currentStatus) {
-      toast.error("Enter a measured percentage or select current skill performance first.");
+      toast.error("Select Skill Maintain or Skill Decline first.");
       return;
     }
 
@@ -141,8 +171,7 @@ export default function TeacherCarePlanTab({
         goalId: goal.id,
         goalTitle: goal.title,
         observedStatus: currentStatus,
-        ...(measured !== null ? { masteryPercent: measured } : {}),
-        notes: notes[goal.id] || "",
+        notes: "",
         observedBy: user?.uid ?? "",
         observedByName: profile?.name ?? "Teacher",
         observedAt: new Date().toISOString(),
@@ -174,7 +203,6 @@ export default function TeacherCarePlanTab({
         toast.success("Skill performance logged successfully.");
       }
 
-      setPercent((prev) => ({ ...prev, [goal.id]: "" }));
       setSelectedStatus((prev) => {
         const next = { ...prev };
         delete next[goal.id];
@@ -224,55 +252,6 @@ export default function TeacherCarePlanTab({
       </div>
 
       <GoalProgressChart observations={history} goals={[...activeGoals, ...achievedGoals]} />
-
-      {/* Active goals: record progress toward mastery (WBS 3.5.2) */}
-      {activeGoals.length > 0 && (
-        <div className="glass-card" style={{ padding: "18px 20px", display: "flex", flexDirection: "column", gap: 12 }}>
-          <div>
-            <h4 style={{ margin: 0, fontWeight: 700, color: "var(--primary-dark)", fontSize: "0.95rem", display: "flex", alignItems: "center", gap: 8 }}>
-              <Target size={17} /> Current goals: record measured progress
-            </h4>
-            <p style={{ margin: "4px 0 0", fontSize: "0.8rem", color: "var(--text-secondary)" }}>
-              Enter the percentage of correct trials observed today. {MASTERY_THRESHOLD}% or above counts as meeting the mastery criterion.
-            </p>
-          </div>
-          {activeGoals.map((goal) => {
-            const measured = measuredFor(goal.id);
-            const last = history.find((h) => h.goalId === goal.id);
-            return (
-              <div key={goal.id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "10px 0", borderTop: "1px solid rgba(61,79,107,0.08)" }}>
-                <div style={{ flex: "1 1 220px" }}>
-                  <div style={{ fontWeight: 700, fontSize: "0.88rem", color: "var(--primary-dark)" }}>{goal.title}</div>
-                  <div style={{ fontSize: "0.74rem", color: "var(--text-secondary)" }}>
-                    {last ? `Last recorded ${typeof last.masteryPercent === "number" ? `${last.masteryPercent}%` : last.observedStatus} on ${new Date(last.observedAt).toLocaleDateString()}` : "No progress recorded yet"}
-                  </div>
-                </div>
-                <input
-                  type="number" min={0} max={100} step={1} inputMode="numeric"
-                  className="glass-input" aria-label={`Measured mastery percent for ${goal.title}`}
-                  placeholder="%" value={percent[goal.id] ?? ""}
-                  onChange={(e) => setPercent((prev) => ({ ...prev, [goal.id]: e.target.value }))}
-                  style={{ width: 90, padding: "8px 10px" }}
-                />
-                <input
-                  type="text" className="glass-input" placeholder="Observation note (optional)"
-                  value={notes[goal.id] || ""}
-                  onChange={(e) => setNotes((prev) => ({ ...prev, [goal.id]: e.target.value }))}
-                  style={{ flex: "2 1 220px", fontSize: "0.82rem", padding: "8px 12px" }}
-                />
-                <button
-                  className="btn-primary"
-                  onClick={() => handleRecordStatus(goal)}
-                  disabled={savingGoalId === goal.id || measured === null || Number.isNaN(measured)}
-                  style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 16px", fontSize: "0.82rem", whiteSpace: "nowrap" }}
-                >
-                  <Send size={14} /> {savingGoalId === goal.id ? "Saving..." : "Record progress"}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
 
       {/* Achieved Goals Cards */}
       {achievedGoals.length === 0 ? (
@@ -368,78 +347,23 @@ export default function TeacherCarePlanTab({
                   </div>
 
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "8px" }}>
-                    {PERFORMANCE_OPTIONS.map((opt) => {
-                      const Icon = opt.icon;
-                      const isSelected = currentSelected === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() =>
-                            setSelectedStatus((prev) => ({ ...prev, [ag.id]: opt.value }))
-                          }
-                          style={{
-                            display: "flex",
-                            alignItems: "flex-start",
-                            gap: "10px",
-                            padding: "10px 12px",
-                            borderRadius: "8px",
-                            border: `1.5px solid ${isSelected ? opt.color : "rgba(0,0,0,0.08)"}`,
-                            background: isSelected ? `${opt.color}12` : "#ffffff",
-                            cursor: "pointer",
-                            textAlign: "left",
-                            transition: "all 0.15s ease",
-                          }}
-                        >
-                          <Icon
-                            size={18}
-                            style={{
-                              color: isSelected ? opt.color : "var(--text-secondary)",
-                              flexShrink: 0,
-                              marginTop: "2px",
-                            }}
-                          />
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, fontSize: "0.84rem", color: isSelected ? opt.color : "var(--text-primary)" }}>
-                              {opt.label}
-                            </div>
-                            <div style={{ fontSize: "0.72rem", color: "var(--text-secondary)", marginTop: "2px" }}>
-                              {opt.badge}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
+                    {PERFORMANCE_OPTIONS.map((opt) => (
+                      <PerformanceOptionButton
+                        key={opt.value}
+                        option={opt}
+                        selected={currentSelected === opt.value}
+                        onSelect={() => setSelectedStatus((prev) => ({ ...prev, [ag.id]: opt.value }))}
+                      />
+                    ))}
                   </div>
                 </div>
 
-                {/* Optional measured percentage + note + save */}
-                <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
-                  <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-                    Measured %
-                    <input
-                      type="number" min={0} max={100} step={1} inputMode="numeric"
-                      className="glass-input" aria-label={`Measured mastery percent for ${ag.title}`}
-                      placeholder="optional" value={percent[ag.id] ?? ""}
-                      onChange={(e) => setPercent((prev) => ({ ...prev, [ag.id]: e.target.value }))}
-                      style={{ width: 96, padding: "8px 10px" }}
-                    />
-                  </label>
-                  <input
-                    type="text"
-                    className="glass-input"
-                    value={notes[ag.id] || ""}
-                    onChange={(e) =>
-                      setNotes((prev) => ({ ...prev, [ag.id]: e.target.value }))
-                    }
-                    placeholder="Classroom observation note (e.g., student demonstrated independently during snack time)..."
-                    style={{ flex: 1, minWidth: "220px", fontSize: "0.82rem", padding: "8px 12px" }}
-                  />
-
+                {/* Save selected skill performance */}
+                <div style={{ display: "flex", justifyContent: "flex-end" }}>
                   <button
                     className="btn-primary"
                     onClick={() => handleRecordStatus(ag)}
-                    disabled={isSaving || (!currentSelected && measuredFor(ag.id) === null) || Number.isNaN(measuredFor(ag.id))}
+                    disabled={isSaving || !currentSelected}
                     style={{
                       display: "flex",
                       alignItems: "center",
@@ -454,13 +378,6 @@ export default function TeacherCarePlanTab({
                     {isSaving ? "Saving..." : "Save Progress Log"}
                   </button>
                 </div>
-
-                {measuredFor(ag.id) !== null && !Number.isNaN(measuredFor(ag.id)) && (
-                  <div style={{ fontSize: "0.76rem", color: "var(--text-secondary)" }}>
-                    {measuredFor(ag.id)}% will be recorded as <strong style={{ color: "var(--text-primary)" }}>{statusForPercent(measuredFor(ag.id) as number)}</strong>
-                    {(measuredFor(ag.id) as number) < MASTERY_THRESHOLD ? ` (below the ${MASTERY_THRESHOLD}% mastery criterion)` : ""}. The measured value takes precedence over the selected category.
-                  </div>
-                )}
 
                 {/* Analysis / Detection Result Card */}
                 {result && (
