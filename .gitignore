@@ -45,3 +45,8 @@ __pycache__/
 docs/REQUIREMENTS_GAP_REVIEW.md
 
 .auth/
+
+# Local database (run-local.sh): sign-ins hold plain-text passwords; private Java copy
+emulator-data/auth_export/
+.tools/
+qa/e2e/results/*.png

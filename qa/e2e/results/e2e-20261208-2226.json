@@ -1,0 +1,62 @@
+{
+  "run_at": "2026-12-08T22:26:17",
+  "base": "http://localhost:3005",
+  "total": 6,
+  "passed": 3,
+  "results": [
+    {
+      "id": "E2E-07",
+      "title": "Calendar link and page",
+      "area": "Navigation",
+      "role": "teacher",
+      "status": "Fail",
+      "seconds": 10.0,
+      "detail": "Calendar page redirected away"
+    },
+    {
+      "id": "E2E-12",
+      "title": "ABC incident saves all three parts",
+      "area": "ABC tracker",
+      "role": "teacher",
+      "status": "Pass",
+      "seconds": 9.3,
+      "detail": "consequence text saved and shown in the incident table"
+    },
+    {
+      "id": "E2E-13",
+      "title": "AI behaviour report is labelled a draft",
+      "area": "AI",
+      "role": "teacher",
+      "status": "Fail",
+      "seconds": 218.4,
+      "detail": "Locator.wait_for: Timeout 200000ms exceeded."
+    },
+    {
+      "id": "E2E-16",
+      "title": "Admin downloads CSV exports",
+      "area": "Reports",
+      "role": "admin",
+      "status": "Pass",
+      "seconds": 7.4,
+      "detail": "downloaded students-2026-12-08.csv, invoices-2026-12-08.csv, payments-2026-12-08.csv"
+    },
+    {
+      "id": "E2E-17",
+      "title": "Duplicate staff email is refused with a message",
+      "area": "Admin",
+      "role": "admin",
+      "status": "Fail",
+      "seconds": 8.0,
+      "detail": "unexpected message: Failed to fetch"
+    },
+    {
+      "id": "E2E-21",
+      "title": "Form fields have accessible names",
+      "area": "Accessibility",
+      "role": "teacher",
+      "status": "Pass",
+      "seconds": 11.6,
+      "detail": "title and A/B/C fields have accessible names"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "run_at": "2026-12-08T22:34:07",
+  "base": "http://localhost:3005",
+  "total": 2,
+  "passed": 1,
+  "results": [
+    {
+      "id": "E2E-13",
+      "title": "AI behaviour report is labelled a draft",
+      "area": "AI",
+      "role": "teacher",
+      "status": "Pass",
+      "seconds": 25.8,
+      "detail": "AI unavailable message shown (no invented report)"
+    },
+    {
+      "id": "E2E-17",
+      "title": "Duplicate staff email is refused with a message",
+      "area": "Admin",
+      "role": "admin",
+      "status": "Fail",
+      "seconds": 8.4,
+      "detail": "unexpected message: The database is temporarily unavailable. Nothing was saved; please try again shortly."
+    }
+  ]
+}

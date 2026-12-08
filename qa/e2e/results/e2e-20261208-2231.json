@@ -1,0 +1,35 @@
+{
+  "run_at": "2026-12-08T22:31:50",
+  "base": "http://localhost:3005",
+  "total": 3,
+  "passed": 1,
+  "results": [
+    {
+      "id": "E2E-07",
+      "title": "Calendar link and page",
+      "area": "Navigation",
+      "role": "teacher",
+      "status": "Pass",
+      "seconds": 7.8,
+      "detail": "Calendar link opens the therapy calendar (week view)"
+    },
+    {
+      "id": "E2E-13",
+      "title": "AI behaviour report is labelled a draft",
+      "area": "AI",
+      "role": "teacher",
+      "status": "Fail",
+      "seconds": 216.9,
+      "detail": "Locator.wait_for: Timeout 200000ms exceeded."
+    },
+    {
+      "id": "E2E-17",
+      "title": "Duplicate staff email is refused with a message",
+      "area": "Admin",
+      "role": "admin",
+      "status": "Fail",
+      "seconds": 11.8,
+      "detail": "unexpected message: The database is temporarily unavailable. Nothing was saved; please try again shortly."
+    }
+  ]
+}

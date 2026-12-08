@@ -1,0 +1,197 @@
+{
+  "run_at": "2026-12-08T22:20:50",
+  "base": "http://localhost:3005",
+  "total": 21,
+  "passed": 15,
+  "results": [
+    {
+      "id": "E2E-01",
+      "title": "Login page shows the four roles only",
+      "area": "Authentication",
+      "role": "-",
+      "status": "Pass",
+      "seconds": 2.5,
+      "detail": "four role buttons; no Caregiver; no sign-up"
+    },
+    {
+      "id": "E2E-02",
+      "title": "Wrong password gives a neutral message",
+      "area": "Authentication",
+      "role": "-",
+      "status": "Pass",
+      "seconds": 3.1,
+      "detail": "neutral 'Incorrect email or password.'"
+    },
+    {
+      "id": "E2E-03",
+      "title": "Admin lands on the admin dashboard",
+      "area": "Authentication",
+      "role": "admin",
+      "status": "Pass",
+      "seconds": 5.5,
+      "detail": "landed on /dashboard/admin"
+    },
+    {
+      "id": "E2E-04",
+      "title": "Teacher lands on Students",
+      "area": "Authentication",
+      "role": "teacher",
+      "status": "Pass",
+      "seconds": 6.7,
+      "detail": "landed on /dashboard/students"
+    },
+    {
+      "id": "E2E-05",
+      "title": "Therapist lands on Students",
+      "area": "Authentication",
+      "role": "therapist",
+      "status": "Pass",
+      "seconds": 7.2,
+      "detail": "landed on /dashboard/students"
+    },
+    {
+      "id": "E2E-06",
+      "title": "Parent lands on Students",
+      "area": "Authentication",
+      "role": "parent",
+      "status": "Pass",
+      "seconds": 7.9,
+      "detail": "landed on /dashboard/students"
+    },
+    {
+      "id": "E2E-07",
+      "title": "Calendar link and page",
+      "area": "Navigation",
+      "role": "teacher",
+      "status": "Fail",
+      "seconds": 44.0,
+      "detail": "Timeout 30000ms exceeded."
+    },
+    {
+      "id": "E2E-08",
+      "title": "Teacher cannot open the admin panel; no stray reads",
+      "area": "Access control",
+      "role": "teacher",
+      "status": "Pass",
+      "seconds": 12.1,
+      "detail": "redirected to /dashboard/students with no permission errors"
+    },
+    {
+      "id": "E2E-09",
+      "title": "Parent sees only their own children",
+      "area": "Access control",
+      "role": "parent",
+      "status": "Pass",
+      "seconds": 9.6,
+      "detail": "parent sees only their own children"
+    },
+    {
+      "id": "E2E-10",
+      "title": "Teacher opens the daily care journal",
+      "area": "Daily care",
+      "role": "teacher",
+      "status": "Pass",
+      "seconds": 12.0,
+      "detail": "journal form shown; no permission errors"
+    },
+    {
+      "id": "E2E-11",
+      "title": "Parent sees the daily digest",
+      "area": "Daily care",
+      "role": "parent",
+      "status": "Pass",
+      "seconds": 15.8,
+      "detail": "Family View digest loads; no permission errors"
+    },
+    {
+      "id": "E2E-12",
+      "title": "ABC incident saves all three parts",
+      "area": "ABC tracker",
+      "role": "teacher",
+      "status": "Fail",
+      "seconds": 59.2,
+      "detail": "Page.goto: Timeout 30000ms exceeded."
+    },
+    {
+      "id": "E2E-13",
+      "title": "AI behaviour report is labelled a draft",
+      "area": "AI",
+      "role": "teacher",
+      "status": "Fail",
+      "seconds": 155.3,
+      "detail": "Locator.wait_for: Timeout 120000ms exceeded."
+    },
+    {
+      "id": "E2E-14",
+      "title": "Parent downloads a shared document",
+      "area": "Documents",
+      "role": "parent",
+      "status": "Pass",
+      "seconds": 27.8,
+      "detail": "downloaded QA-TEST.pdf (363 bytes)"
+    },
+    {
+      "id": "E2E-15",
+      "title": "Fees page states the online payment option",
+      "area": "Fees",
+      "role": "parent",
+      "status": "Pass",
+      "seconds": 14.6,
+      "detail": "Online payment is not available for this centre yet. Please pay by bank transfer"
+    },
+    {
+      "id": "E2E-16",
+      "title": "Admin downloads CSV exports",
+      "area": "Reports",
+      "role": "admin",
+      "status": "Fail",
+      "seconds": 8.2,
+      "detail": "students CSV is empty"
+    },
+    {
+      "id": "E2E-17",
+      "title": "Duplicate staff email is refused with a message",
+      "area": "Admin",
+      "role": "admin",
+      "status": "Fail",
+      "seconds": 38.8,
+      "detail": "Locator.wait_for: Timeout 30000ms exceeded."
+    },
+    {
+      "id": "E2E-18",
+      "title": "Alert Center shows names, not ids",
+      "area": "Alerts",
+      "role": "admin",
+      "status": "Pass",
+      "seconds": 14.4,
+      "detail": "names only; resolved alerts show who resolved them"
+    },
+    {
+      "id": "E2E-19",
+      "title": "Student overview shows names, not ids",
+      "area": "Students",
+      "role": "teacher",
+      "status": "Pass",
+      "seconds": 8.5,
+      "detail": "teacher and therapist shown by name; no ids"
+    },
+    {
+      "id": "E2E-20",
+      "title": "Notifications contain no emoji",
+      "area": "Notifications",
+      "role": "teacher",
+      "status": "Pass",
+      "seconds": 9.2,
+      "detail": "no emoji in notification titles"
+    },
+    {
+      "id": "E2E-21",
+      "title": "Form fields have accessible names",
+      "area": "Accessibility",
+      "role": "teacher",
+      "status": "Fail",
+      "seconds": 6.5,
+      "detail": "document title has no accessible name"
+    }
+  ]
+}
