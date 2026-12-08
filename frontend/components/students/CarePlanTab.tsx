@@ -118,30 +118,6 @@ export default function CarePlanTab({ studentId, carePlan: initial, canEdit, onC
             Current Finalized &amp; Ongoing Goals ({goals.length} active)
           </p>
         </div>
-        {canEdit && (
-          <div style={{ display: "flex", gap: "8px" }}>
-            <button
-              className="btn-ghost"
-              onClick={handleGenerateAiIEP}
-              disabled={generatingAi}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-                padding: "8px 14px",
-                fontSize: "0.85rem",
-                color: "var(--accent-purple)",
-                borderColor: "var(--accent-purple)",
-              }}
-            >
-              {generatingAi ? <RefreshCw size={15} className="spin" /> : <Sparkles size={15} />}
-              {generatingAi ? "Correlating & Generating..." : "Generate AI IEP (Correlation)"}
-            </button>
-            <button className="btn-primary" onClick={() => setShowAdd(true)} style={{ padding: "8px 18px", fontSize: "0.85rem" }}>
-              + Add Goal
-            </button>
-          </div>
-        )}
       </div>
 
       {observationError ? (
@@ -161,7 +137,7 @@ export default function CarePlanTab({ studentId, carePlan: initial, canEdit, onC
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <Sparkles size={18} style={{ color: "var(--accent-purple)" }} />
               <h4 style={{ margin: 0, fontWeight: 700, color: "var(--accent-purple)", fontSize: "0.95rem" }}>
-                AI IEP Suggestions with Tri-Pillar Correlation
+                AI IEP Suggestions
               </h4>
             </div>
             <button className="btn-ghost" onClick={() => setAiSuggestions([])} style={{ fontSize: "0.75rem", padding: "4px 8px" }}>
@@ -195,30 +171,6 @@ export default function CarePlanTab({ studentId, carePlan: initial, canEdit, onC
                     <Check size={14} /> Adopt Goal
                   </button>
                 </div>
-
-                {/* What the AI says this goal responds to. Model-reported confidence numbers are not shown: they are not measurements. */}
-                {sug.correlation && (
-                  <div style={{
-                    marginTop: "8px",
-                    padding: "8px 12px",
-                    background: "rgba(124, 58, 237, 0.06)",
-                    borderRadius: "6px",
-                    borderLeft: "3px solid var(--accent-purple)",
-                    display: "flex",
-                    flexWrap: "wrap",
-                    alignItems: "center",
-                    gap: "10px",
-                    fontSize: "0.78rem"
-                  }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "4px", fontWeight: 700, color: "var(--accent-purple)" }}>
-                      <Link2 size={13} />
-                      <span>{sug.correlation.correlatedPillar} Correlation:</span>
-                    </div>
-                    <span style={{ color: "var(--text-primary)", fontWeight: 500 }}>
-                      {sug.correlation.factor}
-                    </span>
-                  </div>
-                )}
 
                 {/* Rationale */}
                 {sug.rationale && (
@@ -281,25 +233,6 @@ export default function CarePlanTab({ studentId, carePlan: initial, canEdit, onC
                   {goal.progressPercent}%
                 </span>
               </div>
-
-              {/* Correlation details for adopted goal if present */}
-              {goal.correlation && (
-                <div style={{
-                  marginTop: "10px",
-                  padding: "6px 10px",
-                  background: "rgba(124, 58, 237, 0.05)",
-                  borderRadius: "6px",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  fontSize: "0.75rem",
-                  color: "var(--accent-purple)",
-                  border: "1px solid rgba(124, 58, 237, 0.15)"
-                }}>
-                  <Link2 size={12} />
-                  <span><strong>{goal.correlation.correlatedPillar} Link:</strong> {goal.correlation.factor}</span>
-                </div>
-              )}
 
               {/* Milestones list if defined */}
               {Array.isArray(goal.milestones) && goal.milestones.length > 0 && (
