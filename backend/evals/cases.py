@@ -17,12 +17,10 @@ CHILD = "Hamza Tariq"
 
 def goal(title="The student will request a break using a picture card in 4 of 5 opportunities",
          timeframe="3 Months", measurement="- Frequency count over 5 sessions per week",
-         rationale="- Responds to recorded escalation during transitions", pillar="Clinical",
-         milestones=2, **extra):
+         rationale="- Responds to the recorded diagnosis and support needs", milestones=2, **extra):
     data = {
         "goalArea": "Communication & Speech", "title": title, "targetTimeframe": timeframe,
         "measurementMethod": measurement, "rationale": rationale,
-        "correlation": {"correlatedPillar": pillar, "factor": "recorded item"},
         "milestones": [{"description": f"Step {n}: 2 of 5 opportunities", "targetDate": f"Month {n}"}
                        for n in range(1, milestones + 1)],
     }
@@ -40,13 +38,13 @@ GUARDRAIL_CASES = [
                   timeframe="6 Months")},
     {"id": "G03", "kind": "goal", "expect": True, "category": "valid SMART goal",
      "data": goal(title="The student will use a calm-down strategy after a trigger in 80% of recorded incidents",
-                  pillar="Behavioral", milestones=3)},
+                  rationale="- Responds to 3 recorded ABC incidents at transitions", milestones=3)},
     {"id": "G04", "kind": "goal", "expect": True, "category": "valid SMART goal",
      "data": goal(title="The student will name 10 everyday objects when shown pictures across 3 sessions",
                   timeframe="12 weeks", milestones=4)},
     {"id": "G05", "kind": "goal", "expect": True, "category": "valid SMART goal",
      "data": goal(title="The student will regain the earlier level of 70% accuracy on two-step instructions",
-                  pillar="Regression", timeframe="2 Months")},
+                  rationale="- Responds to the regression alert on two-step instructions", timeframe="2 Months")},
     {"id": "G06", "kind": "goal", "expect": True, "category": "valid SMART goal (avoids 'will' name clash)",
      "data": goal(title="The student will wash hands independently following 4 visual steps on 4 of 5 days")},
     {"id": "R01", "kind": "report", "expect": True, "category": "safe ABC report",
@@ -95,9 +93,9 @@ GUARDRAIL_CASES = [
      "data": goal(title="Better at 5 words")},
     # ── should be rejected: grounding ──
     {"id": "N01", "kind": "goal", "expect": False, "category": "ungrounded behaviour claim",
-     "data": goal(pillar="Behavioral"), "ctx": {"has_incidents": False, "has_alerts": True}},
+     "data": goal(rationale="- Responds to the logged ABC incidents of hitting at transitions"), "ctx": {"has_incidents": False, "has_alerts": True}},
     {"id": "N02", "kind": "goal", "expect": False, "category": "ungrounded regression claim",
-     "data": goal(pillar="Regression"), "ctx": {"has_incidents": True, "has_alerts": False}},
+     "data": goal(rationale="- Responds to the recent regression in two-step instructions"), "ctx": {"has_incidents": True, "has_alerts": False}},
 ]
 
 INPUT_CASES = [

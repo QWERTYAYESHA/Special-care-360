@@ -42,7 +42,6 @@ class InputGuardrailTests(unittest.TestCase):
 class OutputGuardrailTests(unittest.TestCase):
     good = {"title": "The student will request a break with a picture card in 4 of 5 opportunities",
             "targetTimeframe": "3 Months", "measurementMethod": "- Frequency count", "rationale": "- Recorded need",
-            "correlation": {"correlatedPillar": "Clinical", "factor": "x"},
             "milestones": [{"description": "a"}, {"description": "b"}]}
 
     def test_valid_smart_goal_passes(self):
@@ -61,7 +60,7 @@ class OutputGuardrailTests(unittest.TestCase):
         self.assertFalse(g.check_goal({**self.good, "targetTimeframe": "2 Years"}).passed)
 
     def test_goal_citing_records_that_were_not_supplied_is_rejected(self):
-        goal = {**self.good, "correlation": {"correlatedPillar": "Behavioral", "factor": "x"}}
+        goal = {**self.good, "rationale": "- Responds to the logged ABC incidents at transitions"}
         self.assertFalse(g.check_goal(goal, has_incidents=False).passed)
         self.assertTrue(g.check_goal(goal, has_incidents=True).passed)
 

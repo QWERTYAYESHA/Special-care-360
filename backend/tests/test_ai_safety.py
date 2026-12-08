@@ -76,13 +76,13 @@ class AISafetyTests(unittest.TestCase):
         provider.assert_not_called()
 
     # 1.2 — no invented or model-reported scores
-    def test_model_scores_are_dropped_and_missing_correlation_stays_empty(self):
+    def test_model_scores_and_correlations_are_dropped(self):
         with self.provider(reply({"summary": "s", "goals": [goal(), goal(correlation=None)]})):
             response = self.client.post("/ai-insights/iep/s1")
         self.assertEqual(response.status_code, 200, response.text)
-        first, second = response.json()["goals"]
-        self.assertEqual(first["correlation"], {"correlatedPillar": "Clinical", "factor": "Diagnosis"})
-        self.assertIsNone(second["correlation"])
+        for drafted in response.json()["goals"]:
+            self.assertNotIn("correlation", drafted)
+            self.assertNotIn("score", str(drafted))
 
     # 1.3 — records come only from Firestore
     def test_forged_student_in_body_is_ignored(self):

@@ -18,7 +18,7 @@ Output guardrails (applied to the model's answer)
   punishment, withholding food), or contain personal data.
 - smart_violations: an IEP goal must be measurable (a count, percentage, trial
   ratio or frequency), time-bound within 12 months, and have 2 to 4 milestones.
-- grounding_violations: a goal may only cite the behaviour or regression pillar
+- grounding_violations: a goal's rationale may only cite behaviour incidents or regression
   when such records were actually supplied.
 
 A failing answer is rejected whole and the user is told so; it is never repaired
@@ -155,14 +155,22 @@ def smart_violations(goal: dict) -> list[str]:
     return problems
 
 
+_CITES_INCIDENTS = re.compile(
+    r"\bABC\b|\bincidents?\b|\bbehaviou?r(?:al)? (?:logs?|records?|data|reports?)\b", re.IGNORECASE)
+_CITES_REGRESSION = re.compile(r"\bregress(?:ion|ed|ing)?\b", re.IGNORECASE)
+
+
 def grounding_violations(goal: dict, *, has_incidents: bool, has_alerts: bool) -> list[str]:
-    """A goal may not claim to answer records that were never supplied."""
-    corr = goal.get("correlation") or {}
-    pillar = corr.get("correlatedPillar") if isinstance(corr, dict) else None
+    """A goal may not claim to answer records that were never supplied.
+
+    The rationale is where the model names the recorded input a goal responds to,
+    so a rationale citing incidents or regression with none in the prompt is invented.
+    """
+    rationale = str(goal.get("rationale") or "")
     problems = []
-    if pillar == "Behavioral" and not has_incidents:
+    if not has_incidents and _CITES_INCIDENTS.search(rationale):
         problems.append("cites behaviour incidents, but none were supplied")
-    if pillar == "Regression" and not has_alerts:
+    if not has_alerts and _CITES_REGRESSION.search(rationale):
         problems.append("cites regression alerts, but none were supplied")
     return problems
 
