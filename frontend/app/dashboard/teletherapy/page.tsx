@@ -345,12 +345,12 @@ export default function TeletherapyPage() {
               <div className="teletherapy-date-fields">
                 <label style={{ flex: 1, fontSize: "0.78rem", fontWeight: 600, color: "var(--text-secondary)" }}>
                   Date
-                  <input type="date" className="glass-input" required value={form.date}
+                  <input type="date" aria-label="Session date" className="glass-input" required value={form.date}
                     onChange={(e) => setForm({ ...form, date: e.target.value })} style={{ marginTop: "4px", minWidth: 0 }} />
                 </label>
                 <label style={{ flex: 1, fontSize: "0.78rem", fontWeight: 600, color: "var(--text-secondary)" }}>
                   Time
-                  <input type="time" className="glass-input" required value={form.time}
+                  <input type="time" aria-label="Session time" className="glass-input" required value={form.time}
                     onChange={(e) => setForm({ ...form, time: e.target.value })} style={{ marginTop: "4px", minWidth: 0 }} />
                 </label>
               </div>

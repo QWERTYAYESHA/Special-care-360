@@ -420,6 +420,11 @@ export default function ParentFeesPage() {
                   <CreditCard size={15} /> {paying ? "Opening secure checkout…" : `Pay ₨ ${activeInvoice.amount.toLocaleString()} online (card / wallet)`}
                 </button>
               )}
+              {!onlineEnabled && activeInvoice.status !== "paid" && (
+                <div role="note" style={{ display: "flex", alignItems: "center", gap: "8px", padding: "10px 12px", marginBottom: "10px", borderRadius: "10px", background: "rgba(61,79,107,0.06)", fontSize: "0.8rem", color: "var(--text-secondary)" }}>
+                  <CreditCard size={15} /> Online payment is not available for this centre yet. Please pay by bank transfer or at the centre.
+                </div>
+              )}
 
               {/* Action bar */}
               <div style={{ display: "flex", gap: "10px" }}>

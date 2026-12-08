@@ -126,21 +126,21 @@ export default function LogIncidentModal({ onClose, onSaved }: Props) {
           {/* Antecedent */}
           <div style={{ padding: "16px", background: "rgba(123,196,196,0.06)", borderRadius: "12px", border: "1px solid rgba(123,196,196,0.2)" }}>
             <div style={{ fontWeight: 700, color: "var(--accent-teal)", fontSize: "0.9rem", marginBottom: "10px", display: "flex", alignItems: "center", gap: "6px" }}><Search size={16} /> A — Antecedent (What happened before?)</div>
-            <textarea className="glass-input" rows={2} placeholder="Describe what happened before the behavior…" style={{ marginBottom: "10px", resize: "vertical" }} value={antText} onChange={e => setAntText(e.target.value)} />
+            <textarea className="glass-input" rows={2} aria-label="Antecedent: what happened before the behaviour" placeholder="Describe what happened before the behavior…" style={{ marginBottom: "10px", resize: "vertical" }} value={antText} onChange={e => setAntText(e.target.value)} />
             <TagSelector tags={ANTECEDENT_TAGS} selected={antTags} onToggle={toggleTag(setAntTags)} color="var(--accent-teal)" />
           </div>
 
           {/* Behavior */}
           <div style={{ padding: "16px", background: "rgba(232,165,152,0.06)", borderRadius: "12px", border: "1px solid rgba(232,165,152,0.2)" }}>
             <div style={{ fontWeight: 700, color: "var(--accent-coral)", fontSize: "0.9rem", marginBottom: "10px", display: "flex", alignItems: "center", gap: "6px" }}><Zap size={16} /> B — Behavior (What did the student do?)</div>
-            <textarea className="glass-input" rows={2} placeholder="Describe the specific behavior observed…" style={{ marginBottom: "10px", resize: "vertical" }} value={behText} onChange={e => setBehText(e.target.value)} />
+            <textarea className="glass-input" rows={2} aria-label="Behaviour observed" placeholder="Describe the specific behavior observed…" style={{ marginBottom: "10px", resize: "vertical" }} value={behText} onChange={e => setBehText(e.target.value)} />
             <TagSelector tags={BEHAVIOR_TAGS} selected={behTags} onToggle={toggleTag(setBehTags)} color="var(--accent-coral)" />
           </div>
 
           {/* Consequence */}
           <div style={{ padding: "16px", background: "rgba(184,168,212,0.06)", borderRadius: "12px", border: "1px solid rgba(184,168,212,0.2)" }}>
             <div style={{ fontWeight: 700, color: "var(--accent-lavender)", fontSize: "0.9rem", marginBottom: "10px", display: "flex", alignItems: "center", gap: "6px" }}><MessageSquare size={16} /> C — Consequence (How did staff respond?)</div>
-            <textarea className="glass-input" rows={2} placeholder="Describe the staff response…" style={{ marginBottom: "10px", resize: "vertical" }} value={conText} onChange={e => setConText(e.target.value)} />
+            <textarea className="glass-input" rows={2} aria-label="Consequence: how staff responded" placeholder="Describe the staff response…" style={{ marginBottom: "10px", resize: "vertical" }} value={conText} onChange={e => setConText(e.target.value)} />
             <TagSelector tags={CONSEQUENCE_TAGS} selected={conTags} onToggle={toggleTag(setConTags)} color="var(--accent-lavender)" />
           </div>
 

@@ -14,14 +14,20 @@ export default function OverviewTab({ student }: { student: Student }) {
   // read once per mount so the displayed value cannot drift mid-session.
   const [age] = useState(() => studentAge(student.dob));
 
+  // Never show raw account IDs: a name where the viewer may read it, else just "Assigned".
+  const therapistIds = student.therapistIds ?? [];
+  const named = (student.therapistNames ?? []).filter(Boolean);
+  const therapists = !therapistIds.length ? "None assigned"
+    : named.length === therapistIds.length ? named.join(", ")
+    : `${therapistIds.length} assigned${named.length ? ` (${named.join(", ")})` : ""}`;
+
   const fields = [
     { label: "Date of Birth", value: student.dob ? new Date(student.dob).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) : "—" },
     { label: "Age", value: age ? `${age} years` : "—" },
     { label: "Diagnosis", value: student.diagnosis },
     { label: "Enrollment Date", value: student.enrollmentDate ? new Date(student.enrollmentDate).toLocaleDateString() : "—" },
-    { label: "Assigned Teacher ID", value: student.teacherId || "Not assigned" },
-    { label: "Therapist(s)", value: student.therapistIds?.length ? student.therapistIds.join(", ") : "None assigned" },
-    { label: "Center ID", value: student.centerId },
+    { label: "Teacher", value: student.teacherId ? student.teacherName || "Assigned" : "Not assigned" },
+    { label: "Therapist(s)", value: therapists },
   ];
 
   return (

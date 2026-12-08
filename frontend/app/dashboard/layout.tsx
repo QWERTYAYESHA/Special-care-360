@@ -129,6 +129,9 @@ export default function DashboardLayout({
   }
 
   if (!profile) return null;
+  // Render nothing while the role guard redirects: mounting a page this role may
+  // not use starts its Firestore reads and floods the console with permission errors.
+  if (profile.status === "approved" && !(ROLE_PATHS[profile.role] ?? []).some((p) => pathname.startsWith(p))) return null;
 
   return (
     <SidebarContext.Provider value={{

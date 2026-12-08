@@ -64,6 +64,11 @@ function notificationHref(data: Record<string, unknown>): string | undefined {
   }
 }
 
+/** The UI uses vector icons only; older stored notifications may still carry emoji. */
+function withoutEmoji(text: string): string {
+  return (text ?? "").replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "").replace(/\s{2,}/g, " ").trim();
+}
+
 export default function TopBar() {
   const { profile, logout } = useAuth();
   const pathname = usePathname();
@@ -149,8 +154,8 @@ export default function TopBar() {
         const limitedItems: NotificationItem[] = items.slice(0, 20).map((item) => ({
           id: item.id,
           type: item.type,
-          title: item.title,
-          body: item.body,
+          title: withoutEmoji(item.title),
+          body: withoutEmoji(item.body),
           time: item.time,
           read: item.read,
           href: item.href,

@@ -84,6 +84,9 @@ def link_parent(student_id: str, body: ParentLink, current_user: dict = Depends(
         logger.exception("Linking parent %s to student %s stopped after %d records", body.parentId, student_id, updated)
         raise HTTPException(503, "Could not finish linking the parent. Try again; it resumes safely.") from err
 
+    # Names in the readable summary; the ids stay in the structured fields of the entry.
+    was = (data.get("guardianName") or "a previous parent") if previous else "none"
     record_audit(db, current_user, "student.parent.link", "student", student_id,
-                 summary=f"Linked parent {body.parentId} (was {previous or 'none'}); {updated} records updated")
+                 summary=f"Linked {profile.get('name') or 'a parent'} to {data.get('name') or 'the student'} "
+                         f"(was {was}); {updated} records updated")
     return {"studentId": student_id, "parentId": body.parentId, "recordsUpdated": updated}

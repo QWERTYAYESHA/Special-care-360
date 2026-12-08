@@ -127,7 +127,7 @@ export default function DocumentsPage() {
         </p>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
           <input ref={fileInput} type="file" accept={ACCEPTED_DOCUMENTS} onChange={(e) => setFile(e.target.files?.[0] ?? null)} aria-label="Document file" />
-          <input className="glass-input" style={{ flex: "1 1 200px" }} placeholder="Title (e.g. Speech assessment, March)" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
+          <input className="glass-input" aria-label="Document title" style={{ flex: "1 1 200px" }} placeholder="Title (e.g. Speech assessment, March)" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
           <select className="glass-input" style={{ maxWidth: 220 }} value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
             {DOCUMENT_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>

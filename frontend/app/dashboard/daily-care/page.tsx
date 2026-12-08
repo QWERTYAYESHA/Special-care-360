@@ -93,7 +93,7 @@ export default function DailyCarePage() {
       setJournalError(false);
       setExistingJournal(null);
       try {
-        const data = await dailyCareDb.get(selectedStudent.id, date);
+        const data = await dailyCareDb.get(selectedStudent.id, date, scopeOf(profile));
         if (active) setExistingJournal((data as DailyCareJournal) || null);
       } catch (err) {
         console.error("Failed to load journal:", err);
@@ -104,7 +104,7 @@ export default function DailyCarePage() {
     };
     fetchJournal();
     return () => { active = false; };
-  }, [selectedStudent, date]);
+  }, [selectedStudent, date, profile]);
 
   if (!selectedStudent) {
     return (

@@ -25,6 +25,9 @@ export interface Student {
   centerId: string;
   teacherId?: string;
   therapistIds: string[];
+  /** Display names resolved by studentsDb.list where the rules allow it. */
+  teacherName?: string;
+  therapistNames?: string[];
   enrollmentDate: string;
   iepStatus: "Active" | "Under Review" | "Completed";
   photoUrl?: string;

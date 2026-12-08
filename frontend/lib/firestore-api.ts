@@ -173,17 +173,17 @@ export const studentsDb = {
     if (scope.role === "therapist") constraints.push(where("therapistIds", "array-contains", scope.uid));
     const snap = await getDocs(query(collection(db, "students"), ...constraints));
 
-    // Resolve staff UIDs to names for display. Only admins may read the full
-    // user directory, so this is best-effort and never blocks the list.
+    // Resolve staff UIDs to names for display. Only admins may read the user
+    // directory and only staff the staff directory, so this is best-effort and
+    // never blocks the list; parents see "Assigned" rather than an ID.
     const nameMap: Record<string, string> = {};
-    if (scope.role === "admin") {
+    if (scope.role !== "parent") {
       try {
-        const [usersSnap, staffSnap] = await Promise.all([
-          getDocs(query(collection(db, "users"), where("centerId", "==", scope.centerId))),
-          getDocs(query(collection(db, "staff"), where("centerId", "==", scope.centerId))),
-        ]);
-        usersSnap.forEach((d) => { nameMap[d.id] = d.data().name; });
-        staffSnap.forEach((d) => { nameMap[d.id] = d.data().name; });
+        const reads = [getDocs(query(collection(db, "staff"), where("centerId", "==", scope.centerId)))];
+        if (scope.role === "admin") reads.push(getDocs(query(collection(db, "users"), where("centerId", "==", scope.centerId))));
+        for (const snapshot of await Promise.all(reads)) {
+          snapshot.forEach((d) => { if (d.data().name) nameMap[d.id] = d.data().name; });
+        }
       } catch (err) {
         console.warn("[students] could not resolve staff names:", err);
       }
@@ -356,9 +356,19 @@ export const dailyCareDb = {
     return docId;
   },
 
-  get: async (studentId: string, date: string) => {
-    const snap = await getDoc(doc(db, "dailyCareJournals", `${date}_${studentId}`));
-    return snap.exists() ? snap.data() : null;
+  // A scoped query rather than getDoc: the rules authorise reads from the record's own
+  // fields, so a get on a day with no journal yet is refused instead of returning nothing.
+  get: async (studentId: string, date: string, scope: AccessScope) => {
+    const snap = await getDocs(
+      query(
+        collection(db, "dailyCareJournals"),
+        where("studentId", "==", studentId),
+        where("date", "==", date),
+        scopeFilter(scope),
+        limit(1)
+      )
+    );
+    return snap.empty ? null : snap.docs[0].data();
   },
 
   history: async (studentId: string, scope: AccessScope, limitCount = 30) => {
@@ -641,7 +651,7 @@ export const panicDb = {
           description: data.description,
           location: data.location,
         },
-        { timeout: 2000, ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}) }
+        { timeout: 20000, ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}) }
       );
     } catch (err) {
       console.warn("[panic] backend fan-out unavailable:", err);

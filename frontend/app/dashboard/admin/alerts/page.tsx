@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { collection, query, where, onSnapshot, orderBy, limit } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { panicDb, studentsDb, scopeOf } from "@/lib/firestore-api";
+import { adminDb, panicDb, studentsDb, scopeOf } from "@/lib/firestore-api";
 import { PanicAlert } from "@/types";
 import { useAuth } from "@/lib/auth-context";
 import toast from "react-hot-toast";
@@ -23,7 +23,10 @@ export default function AlertsPage() {
   const [alerts, setAlerts] = useState<PanicAlert[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [studentNames, setStudentNames] = useState<Record<string, string>>({});
+  const [studentNames, setStudentNames] = useState<Record<string, string> | null>(null);
+  // Alerts store only the resolver's uid (the rules allow nothing else); this
+  // admin-only page may read the centre's users to show a name instead.
+  const [userNames, setUserNames] = useState<Record<string, string>>({});
   const [resolving, setResolving] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "active" | "resolved">("all");
   // History is paged; active alerts always load in full (a separate listener),
@@ -41,7 +44,17 @@ export default function AlertsPage() {
       const map: Record<string, string> = {};
       students.forEach((s) => { map[s.id] = s.name; });
       setStudentNames(map);
+    }).catch((err) => {
+      console.error("Could not load student names:", err);
+      setStudentNames({});
     });
+    if (profile.role === "admin") {
+      adminDb.listAllUsers(profile.centerId || "center-001").then((users) => {
+        const names: Record<string, string> = {};
+        users.forEach((u) => { const name = (u as { name?: string }).name; if (name) names[u.id] = name; });
+        setUserNames(names);
+      }).catch((err) => console.error("Could not load user names:", err));
+    }
   }, [profile]);
 
   // Real-time Firestore listener
@@ -200,7 +213,7 @@ export default function AlertsPage() {
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px", marginBottom: "10px" }}>
                       <div>
                         <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase" }}>Student</div>
-                        <div style={{ fontWeight: 600, fontSize: "0.88rem", color: "var(--text-primary)" }}>{studentNames[alert.studentId] || alert.studentId}</div>
+                        <div style={{ fontWeight: 600, fontSize: "0.88rem", color: "var(--text-primary)" }}>{studentNames === null ? "Loading…" : studentNames[alert.studentId] || "Student not in the active list"}</div>
                       </div>
                       <div>
                         <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase" }}>Location</div>
@@ -219,6 +232,7 @@ export default function AlertsPage() {
                     {!isActive && alert.resolvedAt && (
                       <div style={{ fontSize: "0.78rem", color: "var(--success)", fontWeight: 600 }}>
                         Resolved {timeAgo(alert.resolvedAt)}
+                        {alert.resolvedBy && ` by ${alert.resolvedBy === profile?.uid ? "you" : userNames[alert.resolvedBy] || "an administrator"}`}
                       </div>
                     )}
                   </div>

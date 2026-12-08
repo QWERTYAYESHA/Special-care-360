@@ -16,6 +16,11 @@ const ROLES = [
   { id: "admin",     label: "Admin Login",     icon: Shield, desc: "Full center management" },
 ];
 
+/** Where each role lands after sign-in (matches the /dashboard/[role] redirect shim). */
+function homeFor(role: string) {
+  return role === "admin" ? "/dashboard/admin" : "/dashboard/students";
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { profile, loading: authLoading, login, loginWithGoogle, logout } = useAuth();
@@ -36,7 +41,7 @@ export default function LoginPage() {
   // Redirect if already logged in AND approved
   useEffect(() => {
     if (!authLoading && profile && profile.status === "approved") {
-      router.push(`/dashboard/${profile.role}`);
+      router.push(homeFor(profile.role));
     }
   }, [profile, authLoading, router]);
 
@@ -102,11 +107,11 @@ export default function LoginPage() {
       // ────────────────────────────────────────────────────────────
 
       if (resolvedProfile.status === "pending") {
-        router.push(`/dashboard/${resolvedProfile.role}`);
+        router.push(homeFor(resolvedProfile.role));
         return;
       }
       toast.success("Welcome back!");
-      router.push(`/dashboard/${resolvedProfile.role}`);
+      router.push(homeFor(resolvedProfile.role));
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Login failed";
       // One message for every credential failure, so the login form cannot be
@@ -176,7 +181,7 @@ export default function LoginPage() {
         return;
       }
       toast.success("Welcome!");
-      router.push(`/dashboard/${resolvedProfile.role}`);
+      router.push(homeFor(resolvedProfile.role));
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Google sign in failed";
       if (msg.includes("operation-not-allowed")) {

@@ -33,7 +33,8 @@ import {
   Calendar,
   FileText,
   ChevronRight,
-  UserCheck
+  UserCheck,
+  Download
 } from "lucide-react";
 
 // --- Mock initial data matching HTML mockup ---
@@ -210,6 +211,7 @@ export default function AdminDashboard() {
     notes: ""
   });
 
+  const [staffError, setStaffError] = useState<string | null>(null);
   const [staffForm, setStaffForm] = useState<{
     name: string;
     subRole: string;
@@ -596,6 +598,7 @@ export default function AdminDashboard() {
         therapist: therapist?.name ?? "",
         teacherId: studentForm.teacher,
         therapistIds: therapist ? [therapist.id] : [],
+        parentId: selectedParentId,
         feeStatus: "unknown",
         status: "Active"
       };
@@ -685,6 +688,7 @@ export default function AdminDashboard() {
       return;
     }
 
+    setStaffError(null);
     try {
       toast.loading("Creating account...", { id: "create-staff" });
       const staffRole = staffForm.role;
@@ -712,11 +716,11 @@ export default function AdminDashboard() {
       fetchStaff();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to add staff member";
-      if (msg.includes("already exists")) {
-        toast.error("This email already exists in the system.", { id: "create-staff" });
-      } else {
-        toast.error(msg, { id: "create-staff" });
-      }
+      const shown = msg.includes("already exists")
+        ? "An account with this email already exists. Use a different email, or find the person in the staff directory."
+        : msg;
+      setStaffError(shown);
+      toast.error(shown, { id: "create-staff", duration: 8000 });
     }
   };
 
@@ -862,6 +866,21 @@ export default function AdminDashboard() {
     }
   };
 
+  const exportCsv = (kind: "students" | "invoices" | "payments") => {
+    const stamp = new Date().toISOString().slice(0, 10);
+    if (kind === "students") {
+      downloadCsv(`students-${stamp}.csv`, [["Student ID", "Name", "Age", "Diagnosis", "Therapist", "Fee status", "Status"],
+        ...students.map(s => [s.id, s.name, s.age ?? "", s.diagnosis, s.therapist, s.feeStatus, s.status])]);
+    } else if (kind === "invoices") {
+      downloadCsv(`invoices-${stamp}.csv`, [["Invoice ID", "Student ID", "Student", "Amount (PKR)", "Month", "Issued", "Status"],
+        ...invoices.map(i => [i.id, i.studentId, i.studentName, i.amount, i.month, i.issued, i.status])]);
+    } else {
+      downloadCsv(`payments-${stamp}.csv`, [["Payment ID", "Invoice ID", "Student ID", "Student", "Amount (PKR)", "Method", "Date"],
+        ...payments.map(p => [p.id, p.invoiceId ?? "", p.studentId, p.studentName, p.amount, p.method, p.date])]);
+    }
+    toast.success("CSV downloaded.");
+  };
+
   // --- Filtered Lists ---
   const filteredStudents = useMemo(() => {
     return students.filter(s => {
@@ -955,7 +974,7 @@ export default function AdminDashboard() {
           </div>
         )}
         {activeTab === "staff" && (
-          <button className="btn-primary" onClick={() => setIsAddStaffOpen(true)}>
+          <button className="btn-primary" onClick={() => { setStaffError(null); setIsAddStaffOpen(true); }}>
             <Plus size={16} /> Add Staff Member
           </button>
         )}
@@ -1643,6 +1662,20 @@ export default function AdminDashboard() {
       {/* 5. REPORTS TAB */}
       {activeTab === "reports" && (
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+          {selectedReportType === null && (
+            <div className="glass-card" style={{ padding: "16px 20px", display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+              <div style={{ fontWeight: 700, fontSize: "0.9rem", color: "var(--primary-dark)", marginRight: "auto" }}>
+                Download data (CSV)
+                <div style={{ fontWeight: 400, fontSize: "0.78rem", color: "var(--text-secondary)" }}>Every record currently loaded for this centre</div>
+              </div>
+              {(["students", "invoices", "payments"] as const).map(kind => (
+                <button key={kind} className="btn-ghost" onClick={() => exportCsv(kind)}
+                  style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", textTransform: "capitalize" }}>
+                  <Download size={14} /> {kind}
+                </button>
+              ))}
+            </div>
+          )}
           {selectedReportType === null ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px" }}>
               <div 
@@ -2396,8 +2429,13 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
+              {staffError && (
+                <div role="alert" style={{ marginTop: "14px", padding: "10px 12px", borderRadius: "10px", background: "rgba(229,62,62,0.08)", border: "1px solid rgba(229,62,62,0.3)", color: "var(--danger)", fontSize: "0.85rem", display: "flex", gap: "8px", alignItems: "flex-start" }}>
+                  <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} /> {staffError}
+                </div>
+              )}
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "20px" }}>
-                <button type="button" className="btn-ghost" onClick={() => setIsAddStaffOpen(false)}>
+                <button type="button" className="btn-ghost" onClick={() => { setIsAddStaffOpen(false); setStaffError(null); }}>
                   Cancel
                 </button>
                 <button type="submit" className="btn-primary">

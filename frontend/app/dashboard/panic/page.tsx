@@ -16,6 +16,8 @@ const LOCATIONS = [
   "Garden", "Bathroom", "Lunch Area", "Reception", "Therapy Room", "Hallway",
 ];
 
+const DELIVERY_GRACE_MS = 20_000;
+
 export default function PanicPage() {
   const { profile, getIdToken } = useAuth();
   const router = useRouter();
@@ -33,6 +35,15 @@ export default function PanicPage() {
   const [alertId, setAlertId] = useState("");
   const [deliveryStatus, setDeliveryStatus] = useState("pending");
   const [recordConfirmed, setRecordConfirmed] = useState(false);
+  // The server notifies staff in the background. Call delivery unconfirmed only
+  // once it has had a fair chance, not while it is still working.
+  const [overdueAlertId, setOverdueAlertId] = useState("");
+  useEffect(() => {
+    if (!alertId) return;
+    const timer = setTimeout(() => setOverdueAlertId(alertId), DELIVERY_GRACE_MS);
+    return () => clearTimeout(timer);
+  }, [alertId]);
+  const deliveryOverdue = alertId !== "" && overdueAlertId === alertId;
 
   useEffect(() => {
     if (!alertId) return;
@@ -77,7 +88,7 @@ export default function PanicPage() {
       setDeliveryStatus(result.deliveryStatus);
       setRecordConfirmed(result.recorded);
       setSent(true);
-      toast.error(result.deliveryStatus === "delivered" ? "Emergency notifications delivered." : result.recorded ? "Alert recorded. Delivery pending — contact staff directly." : "Alert not confirmed — contact staff directly now.", {
+      toast.error(result.deliveryStatus === "delivered" ? "Emergency notifications delivered." : result.recorded ? "Alert recorded. Notifying staff now." : "Alert not confirmed — contact staff directly now.", {
         duration: 5000, 
         style: { background: "rgba(229,62,62,0.95)", color: "white", border: "none" },
         icon: <AlertTriangle size={18} style={{ color: "white" }} />
@@ -96,9 +107,9 @@ export default function PanicPage() {
           <div style={{ display: "flex", justifyContent: "center", color: "var(--danger)", marginBottom: "20px" }}>
             <AlertOctagon size={72} />
           </div>
-          <h2 style={{ margin: 0, fontSize: "1.6rem", fontWeight: 800, color: "var(--danger)" }}>{deliveryStatus === "delivered" ? "Notifications Delivered" : recordConfirmed ? "Alert Recorded — Delivery Unconfirmed" : "Alert Not Confirmed"}</h2>
+          <h2 style={{ margin: 0, fontSize: "1.6rem", fontWeight: 800, color: "var(--danger)" }}>{deliveryStatus === "delivered" ? "Notifications Delivered" : !recordConfirmed ? "Alert Not Confirmed" : deliveryOverdue || deliveryStatus === "unknown" ? "Alert Recorded — Delivery Unconfirmed" : "Alert Recorded — Notifying Staff…"}</h2>
           <p style={{ margin: "12px 0 0", color: "var(--text-secondary)", lineHeight: 1.6, fontSize: "0.95rem" }}>
-            {deliveryStatus === "delivered" ? "In-app emergency notifications were delivered. Staff response is not yet confirmed. Stay with the student and follow the emergency protocol." : "Notification delivery is pending or unavailable. Contact staff directly now. Stay with the student and follow the emergency protocol."}
+            {deliveryStatus === "delivered" ? "In-app emergency notifications were delivered. Staff response is not yet confirmed. Stay with the student and follow the emergency protocol." : recordConfirmed && !deliveryOverdue && deliveryStatus !== "unknown" ? "Staff are being notified now. If you can, also call for help directly. Stay with the student and follow the emergency protocol." : "Notification delivery is pending or unavailable. Contact staff directly now. Stay with the student and follow the emergency protocol."}
           </p>
           <div style={{ marginTop: "24px", padding: "16px", background: "rgba(229,62,62,0.06)", borderRadius: "12px", border: "1px solid rgba(229,62,62,0.2)", textAlign: "left" }}>
             <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--danger)", marginBottom: "8px", textTransform: "uppercase" }}>Alert Summary</div>

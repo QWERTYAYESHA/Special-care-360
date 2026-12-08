@@ -224,6 +224,15 @@ def read_token(token: str, now: float | None = None) -> tuple[str, str | None]:
     return data["k"], data.get("n")
 
 
+def public_api_base() -> str:
+    """PUBLIC_API_URL as an absolute URL. A bare host (no scheme) is treated as https;
+    without this the browser resolves the link relative to the current page."""
+    base = os.getenv("PUBLIC_API_URL", "").strip().rstrip("/") or "http://localhost:8000"
+    if "://" not in base:
+        local = base.startswith(("localhost", "127.0.0.1"))
+        base = ("http://" if local else "https://") + base
+    return base
+
+
 def signed_url(key: str, download_name: str | None = None) -> str:
-    base = os.getenv("PUBLIC_API_URL", "http://localhost:8000").strip().rstrip("/")
-    return f"{base}/api/files/{make_token(key, download_name)}"
+    return f"{public_api_base()}/api/files/{make_token(key, download_name)}"

@@ -111,6 +111,14 @@ class DriveStorageTests(unittest.TestCase):
             drive_storage.read_token(token, now=10**11)
         self.assertEqual(caught.exception.status_code, 410)
 
+    def test_link_base_without_scheme_still_gives_an_absolute_url(self):
+        # A bare host made the browser resolve the link under the current page (404).
+        for value, expected in (("api.example", "https://api.example/api/files/"),
+                                ("localhost:8000", "http://localhost:8000/api/files/"),
+                                ("", "http://localhost:8000/api/files/")):
+            with patch.dict("os.environ", {"PUBLIC_API_URL": value}):
+                self.assertTrue(file_storage.signed_url("k/doc").startswith(expected), value)
+
     def test_tampered_link_is_refused(self):
         token = drive_storage.make_token("k/doc", None)
         forged = drive_storage.make_token("k/other", None).split(".")[0] + "." + token.split(".")[1]
