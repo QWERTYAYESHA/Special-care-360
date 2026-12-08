@@ -18,7 +18,7 @@ THERAPIST = {"uid": "h1", "role": "therapist", "status": "approved", "centerId":
 
 def goal(**overrides):
     base = {
-        "goalArea": "Communication & Speech", "title": "Request help with a two-word phrase",
+        "goalArea": "Communication & Speech", "title": "The student will request help with a two-word phrase in 4 of 5 opportunities",
         "targetTimeframe": "3 Months", "measurementMethod": "- Session data", "rationale": "- Recorded need",
         "correlation": {"correlatedPillar": "Clinical", "factor": "Diagnosis", "score": 0.97, "strength": "High"},
         "milestones": [{"description": "Step 1", "targetDate": "Month 1"}, {"description": "Step 2", "targetDate": "Month 2"}],

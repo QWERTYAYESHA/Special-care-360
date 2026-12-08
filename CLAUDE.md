@@ -142,6 +142,12 @@ literal doc id `main`), `dailyCareJournals`, `abcIncidents`, `panicAlerts`, `not
 `lib/audit.ts` and `backend/audit.py`), `appointmentReminders` (server-only), `pushSubscriptions`
 (server-only; optional device alerts, `backend/push.py`).
 
+AI guardrails: every model call in `routers/ai_insights.py` goes through `backend/ai_guardrails.py`
+(input: PII redaction, injection neutralising; output: safety, SMART and grounding checks; a failing
+draft is discarded whole). `backend/evals/` measures them: `python -m evals.run_evals` (offline,
+labelled cases, also run by `tests/test_ai_guardrails.py`) and `--live` (synthetic students against
+Cohere). Add a labelled case there whenever a guardrail changes.
+
 Record views: pages that open a child's records call `useStudentViewAudit` (`lib/use-view-audit.ts`);
 add it to any new per-child page. AI endpoints audit their own reads (`ai.*`).
 

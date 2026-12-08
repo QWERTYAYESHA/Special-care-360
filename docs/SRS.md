@@ -135,6 +135,8 @@ plan the development data remains in `nam5` (United States); see `docs/DEPLOYMEN
 | FR-5.3 | Teachers record a measured mastery percentage (0–100) for active and mastered goals; the server validates it against the category (≥80 Achieved, ≥40 In Progress). | FP #16, WBS 3.5.2 | Implemented (v1.1) |
 | FR-5.4 | Progress is charted per goal over time against the 80 % mastery line, for staff and families. | FP #17, Charter obj. 3 | Implemented (v1.1) |
 | FR-5.5 | A decline below 80 % on a mastered goal raises an early regression alert for therapists and admins, who resolve it with a note or remedial goal. | FP #15 | Implemented |
+| FR-5.6 | Every AI request passes input guardrails (name, contact details and ID numbers removed; instruction-like record text neutralised) and output guardrails (no medication advice, diagnosis, aversive practice or personal data; goals SMART and grounded in supplied records). A draft that fails is discarded whole. | Evaluation panel, Dec 2026 | Implemented (`backend/ai_guardrails.py`) |
+| FR-5.7 | The guardrails and goal generator are measured by a repeatable evaluation suite: labelled cases run with the tests, plus a live run on synthetic students. | Evaluation panel, Dec 2026 | Implemented (`backend/evals/`) |
 
 ### 3.6 Safety
 | ID | Requirement | Source | Status |

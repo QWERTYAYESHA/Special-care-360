@@ -199,7 +199,7 @@ class APISecurityTests(unittest.TestCase):
     def test_cohere_only_configuration_generates_and_persists_no_secret(self):
         self.uid = 'h1'
         self.db.data['students/s1']['diagnosis'] = 'Test needs'
-        goal = {'goalArea': 'Social', 'title': 'Take turns in a group game', 'targetTimeframe': '3 Months',
+        goal = {'goalArea': 'Social', 'title': 'The student will take turns in a group game on 4 of 5 occasions', 'targetTimeframe': '3 Months',
                 'measurementMethod': '- Observation', 'rationale': '- Recorded need',
                 'milestones': [{'description': 'Step 1', 'targetDate': 'Month 1'}, {'description': 'Step 2', 'targetDate': 'Month 2'}]}
         reply = {'text': json.dumps({'summary': 'Test plan', 'goals': [goal]})}
