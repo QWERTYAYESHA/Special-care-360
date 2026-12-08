@@ -9,7 +9,8 @@ import PatternTable from "@/components/abc-tracker/PatternTable";
 import LogIncidentModal from "@/components/abc-tracker/LogIncidentModal";
 import { useAuth } from "@/lib/auth-context";
 
-import { BarChart2, TrendingUp, Search, Zap, Lightbulb, ClipboardList, Filter, MapPin, Ear, Clock } from "lucide-react";
+import toast from "react-hot-toast";
+import { BarChart2, TrendingUp, Search, Zap, BrainCircuit, Lightbulb, ClipboardList, Filter, MapPin, Ear, Clock } from "lucide-react";
 import { useStudentViewAudit } from "@/lib/use-view-audit";
 
 const NO_FILTERS = { from: "", to: "", timeOfDay: "", location: "", sensory: "" };

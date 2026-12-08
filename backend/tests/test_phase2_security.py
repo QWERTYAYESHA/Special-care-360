@@ -53,10 +53,10 @@ class RateLimitTests(unittest.TestCase):
         app.include_router(ai_insights.router)
         app.dependency_overrides[get_current_user] = lambda: TEACHER
         client = TestClient(app, raise_server_exceptions=False)
-        with patch.object(ai_insights, "authorize_student", return_value={"centerId": "c1", "name": "x"}), \
-                patch.object(ai_insights, "get_db", return_value=Store({})):
-            codes = [client.get("/ai-insights/abc/s1").status_code for _ in range(11)]
-        self.assertEqual(codes[:10], [200] * 10)
+        # The limit is counted before the role check, so a refused call still uses a slot.
+        with patch.object(ai_insights, "get_db", return_value=Store({})):
+            codes = [client.post("/ai-insights/iep/s1").status_code for _ in range(11)]
+        self.assertNotIn(429, codes[:10])
         self.assertEqual(codes[10], 429)
 
 

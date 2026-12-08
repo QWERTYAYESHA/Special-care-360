@@ -124,31 +124,21 @@ def test_abc_patterns_heatmap_empty_and_populated(api_client):
         assert len(heatmap) == 35
 
 
-def test_ai_abc_under_5_incidents_and_bug07_missing_gemini_key(api_client):
+def test_ai_bug07_cohere_only_configuration_is_used(api_client):
+    # BUG-07: a Cohere-only setup (no GEMINI_API_KEY) used to be refused before the provider was
+    # called. The ABC AI report has since been retired; the IEP generator must still accept it.
     app, client = api_client
     db = _clinical_store()
     app.dependency_overrides[auth_mw.get_current_user] = lambda: db.data["users/h1"]
-    _seed_abc(db, 4)
-    with patch.object(ai_insights, "get_db", return_value=db):
-        r4 = client.get("/ai-insights/abc/s1")
-        assert r4.status_code == 200
-        assert "at least 5 logged ABC incidents" in r4.json()["report"]
-
-    # BUG-07: >=5 incidents with COHERE_API_KEY set but GEMINI_API_KEY missing used to return 503
-    # even though the endpoint calls Cohere, never Gemini. Fixed on main: a Cohere-only setup is
-    # accepted. Updated at merge to assert the fix (and the provider call is mocked, so no network).
     _seed_abc(db, 5)
-    with patch.object(ai_insights, "get_db", return_value=db), \
-         patch.dict(os.environ, {"COHERE_API_KEY": "cohere-only"}, clear=True), \
-         patch.object(ai_insights, "request_cohere", new_callable=AsyncMock,
+    with patch.object(ai_insights, "get_db", return_value=db),          patch.dict(os.environ, {"COHERE_API_KEY": "cohere-only"}, clear=True),          patch.object(ai_insights, "request_cohere", new_callable=AsyncMock,
                       side_effect=httpx.ConnectError("offline in test")) as cohere:
-        r_bug07 = client.get("/ai-insights/abc/s1")
-        assert r_bug07.status_code != 503, "BUG-07 regressed: Cohere-only configuration refused"
-        assert r_bug07.status_code == 200
-        assert cohere.await_count >= 1
+        response = client.post("/ai-insights/iep/s1")
+        assert cohere.await_count >= 1, "BUG-07 regressed: Cohere-only configuration refused"
+        assert response.status_code == 503  # provider offline: an error, never invented goals
 
 
-def test_ai_abc_and_iep_mocked_provider_failures_and_empty_student(api_client):
+def test_ai_iep_mocked_provider_failures_and_empty_student(api_client):
     app, client = api_client
     db = _clinical_store()
     _seed_abc(db, 5)
@@ -156,12 +146,6 @@ def test_ai_abc_and_iep_mocked_provider_failures_and_empty_student(api_client):
 
     with patch.object(ai_insights, "get_db", return_value=db), \
          patch.dict(os.environ, {"GEMINI_API_KEY": "g-key", "COHERE_API_KEY": "c-key"}, clear=True):
-        # Timeout / 429 quota error on ABC -> factual recorded summary fallback
-        with patch.object(ai_insights, "request_cohere", new_callable=AsyncMock, side_effect=httpx.HTTPStatusError("429", request=None, response=httpx.Response(429))):
-            r_abc_fb = client.get("/ai-insights/abc/s1")
-            assert r_abc_fb.status_code == 200
-            assert "5" in r_abc_fb.json()["report"]
-
         # Empty student on IEP -> sufficientData=False
         r_empty_iep = client.post("/ai-insights/iep/s_empty")
         assert r_empty_iep.status_code == 200

@@ -113,11 +113,9 @@ class AISafetyTests(unittest.TestCase):
             self.assertNotIn("Peanuts", prompt)
             self.assertIn("Age:", prompt)
 
-    def test_abc_prompt_scrubs_the_name_from_notes(self):
-        for n in range(2, 7):
-            self.db.data[f"abcIncidents/i{n}"] = {**self.db.data["abcIncidents/i1"], "timestamp": f"2026-11-0{n}T09:00:00Z"}
-        with self.provider({"text": "### Patterns\n- Noise"}) as provider:
-            response = self.client.get("/ai-insights/abc/s1")
+    def test_iep_prompt_scrubs_the_name_from_incident_notes(self):
+        with self.provider(reply({"summary": "s", "goals": [goal()]})) as provider:
+            response = self.client.post("/ai-insights/iep/s1")
         self.assertEqual(response.status_code, 200, response.text)
         prompt = provider.await_args.args[2]["message"]
         self.assertNotIn("Zainab", prompt)
@@ -166,14 +164,9 @@ class AISafetyTests(unittest.TestCase):
         self.assertEqual(response.status_code, 502)
 
     # 1.7 — configuration and error hygiene
-    def test_abc_analysis_needs_only_the_cohere_key_and_falls_back_to_counts(self):
-        for n in range(2, 7):
-            self.db.data[f"abcIncidents/i{n}"] = {**self.db.data["abcIncidents/i1"]}
-        with self.provider({"text": "### Report"}):
-            self.assertEqual(self.client.get("/ai-insights/abc/s1").json()["report"], "### Report")
-        with patch.dict(os.environ, {}, clear=True):
-            report = self.client.get("/ai-insights/abc/s1").json()["report"]
-        self.assertIn("count of what staff recorded", report)
+    def test_abc_ai_report_endpoint_is_retired(self):
+        # The ABC tracker no longer offers an AI report; the route must not come back unguarded.
+        self.assertEqual(self.client.get("/ai-insights/abc/s1").status_code, 404)
 
     # 5.2 — every AI read of a child's records is in the audit log
     def audit(self):
@@ -184,10 +177,8 @@ class AISafetyTests(unittest.TestCase):
             self.client.post("/ai-insights/iep/s1")
         with self.provider(reply(goal())):
             self.client.post("/ai-insights/iep/s1/next-goal", json={"goalId": "g-done"})
-        self.client.get("/ai-insights/abc/s1")  # one incident: no AI call, still a record view
         actions = [(e["action"], e["studentId"], e["actorUid"], e["centerId"]) for e in self.audit()]
-        self.assertEqual(actions, [("ai.iep.draft", "s1", "h1", "c1"), ("ai.iep.next_goal", "s1", "h1", "c1"),
-                                   ("ai.abc.view", "s1", "h1", "c1")])
+        self.assertEqual(actions, [("ai.iep.draft", "s1", "h1", "c1"), ("ai.iep.next_goal", "s1", "h1", "c1")])
 
     def test_audit_entries_hold_no_record_content(self):
         with self.provider(reply({"summary": "s", "goals": [goal()]})):

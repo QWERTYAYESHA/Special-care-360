@@ -90,7 +90,7 @@ class APISecurityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 403, response.text)
 
     def test_child_scoped_reads_deny_other_family_class_therapist_and_center(self):
-        paths = ['/api/students/s1', '/api/students/s1/medical', '/api/students/s1/careplan', '/api/daily-care/s1/history', '/api/daily-care/s1/2026-10-06', '/api/abc/incidents/s1', '/api/abc/patterns/s1', '/api/abc/heatmap/s1', '/ai-insights/abc/s1', '/api/teletherapy/token?sessionId=session']
+        paths = ['/api/students/s1', '/api/students/s1/medical', '/api/students/s1/careplan', '/api/daily-care/s1/history', '/api/daily-care/s1/2026-10-06', '/api/abc/incidents/s1', '/api/abc/patterns/s1', '/api/abc/heatmap/s1', '/api/teletherapy/token?sessionId=session']
         for uid in ['p2', 't2', 'h2']:
             self.uid = uid
             for path in paths:

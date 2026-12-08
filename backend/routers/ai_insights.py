@@ -12,8 +12,11 @@ Safety rules for everything in this module:
   validation is rejected and the user is told so; it is never repaired with
   invented content.
 - When the AI service is unavailable there is no substitute "AI" output: IEP
-  drafting returns an error, and ABC analysis returns only counts of what staff
-  recorded, labelled as such.
+  drafting returns an error.
+- ai_guardrails adds input guardrails (contact details and ID numbers redacted,
+  instruction-like text in records neutralised) and output guardrails (no
+  medication advice, diagnosis, aversive practices or personal data; goals must
+  be SMART and cite only records that were supplied). backend/evals measures them.
 """
 import asyncio
 import json
@@ -28,6 +31,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+import ai_guardrails as guardrails
 from audit import record_audit
 from firebase_admin_init import get_db
 from middleware.auth_middleware import get_current_user, require_role
@@ -113,6 +117,12 @@ DATA_RULE = (
 )
 
 
+def name_tokens(full_name: str) -> tuple[str, ...]:
+    """The child's full name and each part of it long enough to search for."""
+    parts = [p for p in re.split(r"\s+", str(full_name or "").strip()) if len(p) >= 3]
+    return tuple(sorted({str(full_name or "").strip(), *parts} - {""}, key=len, reverse=True))
+
+
 def name_scrubber(full_name: str):
     """Returns a function that replaces the child's name (and its parts) with 'the student'."""
     parts = [p for p in re.split(r"\s+", str(full_name or "").strip()) if len(p) >= 3]
@@ -129,8 +139,8 @@ def name_scrubber(full_name: str):
 
 
 def field(value, scrub, limit: int = MAX_FIELD_IN_PROMPT) -> str:
-    """Record text made safe to place inside the data block."""
-    text = scrub(value)
+    """Record text made safe to place inside the data block (input guardrails)."""
+    text = guardrails.guard_input(scrub(value))
     text = text.replace("<<<", "").replace(">>>", "")
     text = re.sub(r"\s+", " ", text).strip()
     return text[:limit] or "not recorded"
@@ -329,7 +339,7 @@ class IEPGenerationResponse(BaseModel):
 
 GOAL_SCHEMA = """{
       "goalArea": "one of: %s",
-      "title": "SMART goal statement",
+      "title": "SMART goal with a measurable criterion, e.g. The student will ... in 4 of 5 opportunities",
       "targetTimeframe": "e.g. 3 Months",
       "measurementMethod": "- bullet\\n- bullet",
       "rationale": "- bullet naming the recorded input this responds to\\n- bullet",
@@ -370,7 +380,25 @@ async def generate_iep_goals(
         )
 
     await audit_ai_access(db, current_user, "iep.draft", student, student_id, "AI IEP goal draft")
+    prompt = build_iep_prompt(student, ctx)
+    try:
+        answer = await ask_model(prompt, json_output=True)
+    except RuntimeError as err:
+        raise ai_unavailable(err)
+    try:
+        drafted, summary = check_iep_answer(answer, student, ctx)
+    except AIOutputError as err:
+        raise ai_rejected(err)
+    return IEPGenerationResponse(disclaimer=DISCLAIMER, goals=drafted, sufficientData=True,
+                                 summary=summary or "AI draft goals for review.")
+
+
+def build_iep_prompt(student: dict, ctx: dict) -> str:
+    """The IEP drafting prompt, built only from stored records (input guardrails applied)."""
     scrub = name_scrubber(student.get("name", ""))
+    diagnosis = str(student.get("diagnosis") or "").strip()
+    special_needs = str(ctx["medical"].get("specialPhysicalNeeds") or "").strip()
+    goals = ctx["care"].get("goals") or []
     seizure = (ctx["medical"].get("seizureHistory") or {}).get("hasHistory", False)
     age = age_in_years(student.get("dob"))
     lines = [
@@ -400,11 +428,12 @@ async def generate_iep_goals(
         for g in goals[:4] if isinstance(g, dict)
     ] or ["- none recorded"]
 
-    prompt = f"""You are a special education IEP coordinator drafting goals for a therapist to review.
+    return f"""You are a special education IEP coordinator drafting goals for a therapist to review.
 
 Rules:
 - Draft 3 or 4 SMART goals balanced across the recorded clinical profile, behaviour incidents and regression alerts.
   Where a section has no records, do not invent any; base goals on the sections that have data.
+- Each goal states a measurable criterion (a count, percentage or ratio of trials) and a timeframe of 12 months or less.
 - Each goal has 2 to 4 sequential, measurable milestones.
 - The rationale must name the recorded item it responds to. Do not invent conditions, events or scores.
 - Do not diagnose and do not mention medication.
@@ -421,21 +450,31 @@ Return ONLY a JSON object of this shape:
   ]
 }}
 """
-    try:
-        answer = await ask_model(prompt, json_output=True)
-    except RuntimeError as err:
-        raise ai_unavailable(err)
-    try:
-        data = parse_json(answer)
-        raw_goals = data.get("goals")
-        if not isinstance(raw_goals, list) or not 1 <= len(raw_goals) <= 4:
-            raise AIOutputError("expected 1 to 4 goals")
-        drafted = [validate_goal(g, "iep_goal") for g in raw_goals]
-        summary = _text(data.get("summary"), "summary", MAX_TEXT, required=False)
-    except AIOutputError as err:
-        raise ai_rejected(err)
-    return IEPGenerationResponse(disclaimer=DISCLAIMER, goals=drafted, sufficientData=True,
-                                 summary=summary or "AI draft goals for review.")
+
+
+def guard_goal(goal: GeneratedIEPGoal, student: dict, ctx: dict) -> None:
+    """Output guardrails for one schema-valid goal; raises AIOutputError on failure."""
+    verdict = guardrails.check_goal(
+        goal.model_dump(), child_name_tokens=name_tokens(student.get("name", "")),
+        has_incidents=bool(ctx.get("incidents")), has_alerts=bool(ctx.get("alerts")))
+    if not verdict.passed:
+        raise AIOutputError("guardrails: " + "; ".join(verdict.reasons))
+
+
+def check_iep_answer(answer: str, student: dict, ctx: dict) -> tuple[list[GeneratedIEPGoal], str]:
+    """Schema validation, then output guardrails. All goals pass or none are returned."""
+    data = parse_json(answer)
+    raw_goals = data.get("goals")
+    if not isinstance(raw_goals, list) or not 1 <= len(raw_goals) <= 4:
+        raise AIOutputError("expected 1 to 4 goals")
+    drafted = [validate_goal(g, "iep_goal") for g in raw_goals]
+    for goal in drafted:
+        guard_goal(goal, student, ctx)
+    summary = _text(data.get("summary"), "summary", MAX_TEXT, required=False)
+    verdict = guardrails.check_report(summary, child_name_tokens=name_tokens(student.get("name", "")))
+    if not verdict.passed:
+        raise AIOutputError("guardrails: summary " + "; ".join(verdict.reasons))
+    return drafted, summary
 
 
 # ── Next progressive goal ────────────────────────────────────────────────────
@@ -492,7 +531,8 @@ async def generate_next_iep_goal(
     ] or ["- none recorded"]
 
     prompt = f"""You are a special education IEP coordinator. The student has achieved the goal below.
-Suggest ONE next SMART goal that builds on it: more challenging but realistic, with 2 to 4 sequential milestones.
+Suggest ONE next SMART goal that builds on it: more challenging but realistic, with 2 to 4 sequential milestones,
+a measurable criterion (a count, percentage or ratio of trials) and a timeframe of 12 months or less.
 
 Rules:
 - Base the goal only on the records. Do not invent conditions, events or scores.
@@ -511,6 +551,7 @@ Return ONLY a JSON object of this shape:
         raise ai_unavailable(err)
     try:
         goal = validate_goal(parse_json(answer), "iep_next")
+        guard_goal(goal, student, ctx)
     except AIOutputError as err:
         raise ai_rejected(err)
     return NextGoalResponse(goal=goal, disclaimer=NEXT_GOAL_DISCLAIMER)
