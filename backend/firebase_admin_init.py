@@ -228,6 +228,23 @@ def mock_mode_forbidden() -> bool:
 _uses_adc = False
 
 
+_LOCAL_HOSTS = ("127.0.0.1:", "localhost:")
+
+
+def using_local_emulators() -> bool:
+    """True when both Firestore and Auth point at emulators on this machine (run-local.sh)."""
+    return all(os.getenv(name, "").strip().startswith(_LOCAL_HOSTS)
+               for name in ("FIRESTORE_EMULATOR_HOST", "FIREBASE_AUTH_EMULATOR_HOST"))
+
+
+class _EmulatorCredential(credentials.Base):
+    """No real identity: the emulators accept any caller, and nothing can reach the live project."""
+
+    def get_credential(self):
+        from google.auth.credentials import AnonymousCredentials
+        return AnonymousCredentials()
+
+
 def uses_application_default_credentials() -> bool:
     """True when running on the platform's identity (no key file), e.g. Cloud Run."""
     return _uses_adc
@@ -237,7 +254,9 @@ def init_firebase():
     """
     Initialize the Firebase Admin SDK.
 
-    Credentials, in order: FIREBASE_CREDENTIALS=adc (the platform's service
+    Credentials, in order: the local emulators when FIRESTORE_EMULATOR_HOST and
+    FIREBASE_AUTH_EMULATOR_HOST both point at this machine (no credentials at all);
+    FIREBASE_CREDENTIALS=adc (the platform's service
     identity, recommended on Cloud Run: no key file to leak); the key file at
     FIREBASE_SERVICE_ACCOUNT_PATH or backend/serviceAccountKey.json; otherwise
     the local mock database, only with ALLOW_LOCAL_MOCK=true off-production.
@@ -245,6 +264,14 @@ def init_firebase():
     global _app, _placeholder_mode, _mock_db, _uses_adc
 
     if _app is not None or _placeholder_mode:
+        return _app
+
+    if using_local_emulators():
+        if mock_mode_forbidden():
+            raise RuntimeError("Firebase emulator settings are set in a production environment. Remove them.")
+        project = os.getenv("FIREBASE_PROJECT_ID") or os.getenv("GOOGLE_CLOUD_PROJECT") or "special-care-360"
+        _app = firebase_admin.initialize_app(_EmulatorCredential(), {"projectId": project})
+        logging.warning("[Firebase] Using the LOCAL emulators (project %s); no real credentials loaded.", project)
         return _app
 
     if os.getenv("FIREBASE_CREDENTIALS", "").strip().lower() == "adc":

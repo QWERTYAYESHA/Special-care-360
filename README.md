@@ -88,6 +88,35 @@ The backup opens in a new tab and requires no Google API credentials.
    cd backend && python seed_firestore.py
    ```
 
+### Running on a local database (no quota)
+
+The free Firebase plan allows 50,000 reads a day; heavy testing can use that up, after which
+the online database refuses reads until midnight US Pacific time. For development and testing,
+run everything on your own machine with the Firebase emulators instead. No keys, no
+`serviceAccountKey.json` and no `.env.local` are needed for this.
+
+| Step | Windows | macOS / Linux |
+|---|---|---|
+| Once per machine | double-click `setup-local.bat` (or `./setup-local.sh` in Git Bash) | `./setup-local.sh` |
+| Every time | double-click `run-local.bat` (or `./run-local.sh`) | `./run-local.sh` |
+
+`setup-local` installs a private copy of Java 21 in `.tools/` (no admin rights), the Firebase CLI,
+the backend virtualenv and the frontend packages. You need Git, Node.js 20+ and Python 3.10+.
+
+`run-local` starts the local database, the backend (:8000) and the frontend (:3000), then open
+http://localhost:3000. Sign in as `admin@`, `teacher@`, `therapist@` or `parent@specialcare360.com`.
+The first start asks for the demo password (from the team lead): sign-ins are created on each
+machine and never committed, because the emulator stores passwords in plain text.
+
+- Demo data comes from `emulator-data/`: four children, incidents, journals, fees, staff and one
+  achieved goal for Omar Malik. Changes are saved back there when you stop with **Ctrl+C**
+  (closing the window does not save). Each machine has its own copy; commit `emulator-data/` to
+  share a state.
+- `./run-local.sh --reseed` rebuilds the demo data from scratch.
+- AI features need `COHERE_API_KEY` in `backend/.env`; everything else works without keys.
+- The online project is never touched. Uploaded documents (Google Drive) and the Vercel
+  deployment are not part of the local setup.
+
 ### Upgrading an existing database
 
 Records created before the security-rules rewrite do not carry the `centerId` and `parentId`
