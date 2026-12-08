@@ -4,6 +4,7 @@ from firebase_admin_init import get_db
 from middleware.auth_middleware import get_current_user, require_role
 from middleware.student_access import authorize_student, authorize_student_data, validate_assignments
 from config import DEFAULT_CENTER_ID
+from audit import record_audit
 from datetime import datetime, timezone
 from firebase_admin import firestore
 import uuid
@@ -127,10 +128,12 @@ def get_medical_profile(
     student_id: str,
     current_user: dict = Depends(get_current_user)
 ):
-    check_student_access(student_id, current_user)
+    student = check_student_access(student_id, current_user)
     db  = get_db()
     doc = db.collection("students").document(student_id) \
              .collection("medicalProfile").document("main").get()
+    record_audit(db, current_user, "student.view.medical", "student", student_id, student_id,
+                 "Viewed medical profile through the API", center_id=(student or {}).get("centerId"))
     return doc.to_dict() if doc.exists else {}
 
 
@@ -141,12 +144,15 @@ def update_medical_profile(
     current_user: dict = Depends(get_current_user)
 ):
     require_role(current_user, ["admin", "therapist"])
-    check_student_access(student_id, current_user)
+    student = check_student_access(student_id, current_user)
     db      = get_db()
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
     updates["updatedAt"] = datetime.now(timezone.utc).isoformat()
     db.collection("students").document(student_id) \
       .collection("medicalProfile").document("main").update(updates)
+    changed = ", ".join(sorted(k for k in updates if k != "updatedAt")) or "nothing"
+    record_audit(db, current_user, "medical.update", "student", student_id, student_id,
+                 f"Updated medical profile through the API ({changed})", center_id=(student or {}).get("centerId"))
     return {"message": "Medical profile updated"}
 
 

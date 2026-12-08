@@ -55,12 +55,12 @@ backend venv and attach the output here.
 
 ### 4.2 Authorisation
 - Firestore rules authorise by role, centre and child assignment (`teacherId`, `therapistIds`,
-  `parentId`, `caregiverIds`), with denormalised `centerId`/`parentId` on every record.
-- Caregivers: read-only on clinical records, limited to linked children; only an admin can link,
-  and only approved caregiver accounts of the same centre (emulator tests added).
+  `parentId`), with denormalised `centerId`/`parentId` on every record.
+- The caregiver role was removed (Dec 2026). A leftover caregiver profile or `caregiverIds` link
+  grants no access; rules and backend tests check that it is refused.
 - Backend endpoints re-derive identity from the verified Firebase token and the server-side profile,
   and check child access per request (`middleware/student_access.py`, unit tests incl. BUG-01
-  regression and caregiver cases).
+  regression and the retired caregiver role).
 
 ### 4.3 Files
 Documents and videos: Firebase Storage with deny-all `storage.rules` (only the API, via the service account, can read or write), file type

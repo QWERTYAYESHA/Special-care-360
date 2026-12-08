@@ -31,4 +31,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
 
 # One process per container: Cloud Run scales by adding containers, and the
 # per-process rate limits stay exact. Raise WEB_CONCURRENCY only on a single VM.
-CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port ${PORT} --workers ${WEB_CONCURRENCY} --proxy-headers --forwarded-allow-ips='*' --no-server-header"]
+# railway_start.py writes FIREBASE_SERVICE_ACCOUNT_JSON / DRIVE_OAUTH_CLIENT_JSON
+# to private files when those variables are set (Railway), then runs uvicorn;
+# with neither set it changes nothing.
+CMD ["sh", "-c", "exec python railway_start.py --workers ${WEB_CONCURRENCY} --proxy-headers --forwarded-allow-ips='*' --no-server-header"]

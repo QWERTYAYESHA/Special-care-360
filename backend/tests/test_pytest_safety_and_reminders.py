@@ -178,7 +178,7 @@ def test_appointment_reminder_window_boundaries(lead_minutes, expected_window):
         assert due[0].window == expected_window
 
 
-def test_appointment_reminders_send_once_reschedule_and_caregivers():
+def test_appointment_reminders_send_once_and_reschedule():
     now = datetime(2026, 12, 4, 10, 0, tzinfo=timezone.utc)
     start = now + timedelta(hours=23)
     db = Store({
@@ -195,9 +195,9 @@ def test_appointment_reminders_send_once_reschedule_and_caregivers():
     })
     with patch("firebase_admin.firestore.SERVER_TIMESTAMP", "now", create=True):
         assert appointment_reminders.send_appointment_reminders(db=db, now=now) == 1
-        # parent + 2 caregivers + therapist = 4 notifications
+        # parent + therapist; stale caregiverIds from the retired role are ignored
         notifs = [v for k, v in db.data.items() if k.startswith("notifications/")]
-        assert len(notifs) == 4
+        assert {n["recipientId"] for n in notifs} == {"p1", "h1"}
         # Repeat scan sends nothing (marker already exists)
         assert appointment_reminders.send_appointment_reminders(db=db, now=now + timedelta(minutes=5)) == 0
         # Rescheduled session produces a new reminder

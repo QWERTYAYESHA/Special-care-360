@@ -36,7 +36,6 @@ HIPAA/FERPA certification (see §6).
 | ABC | Antecedent–Behaviour–Consequence incident record |
 | IEP | Individualised Education Program |
 | Guardian | The child's parent account (`parentId`) |
-| Caregiver | A relative or home carer an admin links to a child (`caregiverIds`) |
 | Centre | One organisation; every record carries its `centerId` |
 | Mastery | A goal measured at 80 % or more |
 | PWA | Progressive Web App — a website installable to a phone home screen |
@@ -69,7 +68,6 @@ Browser (Next.js PWA) ──► Firestore (rules enforce role, centre, child ass
 | Teacher | Classroom staff | Assigned students: daily care, ABC, mastery observations, panic alerts |
 | Therapist | Clinical staff | Assigned students: care plan/IEP, teletherapy, home plan, regression review |
 | Parent | Child's guardian | Own children: read care records, messages, documents, home-plan logging, fees |
-| Caregiver | Relative/home carer | Linked children only: read-only family view, messages, documents |
 
 ### 2.3 Operating environment
 Modern evergreen browsers (Chrome, Edge, Safari, Firefox) on desktop, Android and iOS. Backend:
@@ -96,13 +94,13 @@ plan the development data remains in `nam5` (United States); see `docs/DEPLOYMEN
 | ID | Requirement | Source | Status |
 |---|---|---|---|
 | FR-1.1 | Accounts are created only by a centre admin (name, email, initial password, role) and are approved on creation; there is no self-registration. The database rules refuse any client-side profile creation. | WBS 1.3.1, FP #1 | Implemented (v1.2) |
-| FR-1.2 | Staff must use the centre email domain; parents and caregivers may use any email. | Plan | **Not enforced** — with admin-only account creation the admin chooses the address. Add a domain check to `POST /api/admin/users` if the centre requires it. |
+| FR-1.2 | Staff must use the centre email domain; parents may use any email. | Plan | **Not enforced** — with admin-only account creation the admin chooses the address. Add a domain check to `POST /api/admin/users` if the centre requires it. |
 | FR-1.3 | Users log in by selecting their role; a login under the wrong role is refused, for both password and Google sign-in. | FP #1 | Implemented |
 | FR-1.4 | Failed logins show one neutral message that does not reveal whether the email is registered. | Security | Implemented (v1.1) |
 | FR-1.5 | Users can request a password-reset email from a visible "Forgot password?" link on the login screen; the response is the same whether or not the account exists. | WBS 3.1.3 | Implemented (v1.2) |
 | FR-1.6 | Each role sees only the navigation and pages permitted to it. | FP #2 | Implemented |
-| FR-1.7 | An admin can create (staff, parents and caregivers) and offboard users in their centre; nobody can change their own role, status or centre. | Plan | Implemented |
-| FR-1.8 | An admin can link up to three approved caregivers to a child. | Charter | Implemented (v1.1) |
+| FR-1.7 | An admin can create (staff and parents) and offboard users in their centre; nobody can change their own role, status or centre. | Plan | Implemented |
+| FR-1.8 | ~~An admin can link up to three approved caregivers to a child.~~ | Charter | **Withdrawn** (Dec 2026) — the caregiver role was removed; family access is through the parent account only. |
 
 ### 3.2 Student profiles
 | ID | Requirement | Source | Status |
@@ -116,7 +114,7 @@ plan the development data remains in `nam5` (United States); see `docs/DEPLOYMEN
 | ID | Requirement | Source | Status |
 |---|---|---|---|
 | FR-3.1 | Teachers record meals, mood timeline, hygiene and notes per day; meals may be marked not observed. | FP #4 | Implemented |
-| FR-3.2 | Guardians and caregivers see a read-only Daily Digest and are notified on submission. | FP #5 | Implemented |
+| FR-3.2 | Parents see a read-only Daily Digest and are notified on submission. | FP #5 | Implemented |
 | FR-3.3 | Medications support 1–3 scheduled doses a day; staff record each administration. | FP #6 | Implemented |
 | FR-3.4 | A dose not recorded 60 minutes after its time raises one missed-dose alert to parent and admins. | FP #6 | Implemented |
 
@@ -149,13 +147,13 @@ plan the development data remains in `nam5` (United States); see `docs/DEPLOYMEN
 |---|---|---|---|
 | FR-7.1 | Therapists schedule teletherapy sessions only for students with a linked, approved parent, and conduct them in an embedded video room. | Charter | Implemented |
 | FR-7.2 | The therapy timeline schedules in-centre sessions with therapist and student conflict detection. | Plan | Implemented |
-| FR-7.3 | Reminders are sent 24 h and 1 h before each scheduled session to the parent, linked caregivers and therapist, exactly once per window. | Charter, Jira | Implemented (v1.1) |
+| FR-7.3 | Reminders are sent 24 h and 1 h before each scheduled session to the parent and therapist, exactly once per window. | Charter, Jira | Implemented (v1.1) |
 | FR-7.4 | Therapists assign home-plan activities; guardians log practice; adherence is computed; each activity has a discussion thread and optional private progress videos. | Charter | Implemented |
 
 ### 3.8 Communication and documents
 | ID | Requirement | Source | Status |
 |---|---|---|---|
-| FR-8.1 | Each child has one care-team message thread for parent, caregivers, teacher, therapists and admins; messages are live, append-only and notify the rest of the team. | Charter | Implemented (v1.1) |
+| FR-8.1 | Each child has one care-team message thread for parent, teacher, therapists and admins; messages are live, append-only and notify the rest of the team. | Charter | Implemented (v1.1) |
 | FR-8.2 | Team members upload PDF, PNG, JPEG or DOCX documents (≤10 MB) for a child; type is verified from file content; files are private and downloaded through five-minute signed links. | Charter | Implemented (v1.1) — needs the private bucket configured |
 | FR-8.3 | Uploaders and admins can delete documents; uploads and downloads are audited. | Charter | Implemented (v1.1) |
 | FR-8.4 | Any team member can generate a printable progress report (30/90/180 days) of goals, behaviour and daily care, built only from saved records. | Charter | Implemented (v1.1) |
@@ -218,7 +216,7 @@ plan the development data remains in `nam5` (United States); see `docs/DEPLOYMEN
 `regressionAlerts`, `careMessages`, `studentDocuments`, `auditLogs`, `appointmentReminders`
 (server-only), `regressionState` (server-only), `onlinePayments` (server-only),
 `pushSubscriptions` (server-only). Child records carry `studentId`, `centerId` and
-`parentId`; students carry `teacherId`, `therapistIds` and `caregiverIds`.
+`parentId`; students carry `teacherId` and `therapistIds`.
 
 ## 6. Compliance statement
 

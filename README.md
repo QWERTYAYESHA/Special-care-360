@@ -5,7 +5,7 @@ A platform for special education centres built with **Next.js 16**, **FastAPI** 
 ## Modules
 | # | Module | Description |
 |---|--------|-------------|
-| 1 | **Auth** | Role-based login (Admin / Teacher / Therapist / Parent / Caregiver) with Firebase Auth, password reset by email. Every self-registration requires admin approval. |
+| 1 | **Auth** | Role-based login (Admin / Teacher / Therapist / Parent) with Firebase Auth, password reset by email. Every self-registration requires admin approval. |
 | 2 | **Student Profiles** | Searchable student list with tabbed profiles — Overview, Medical, Care Plan, Emergency |
 | 3 | **Daily Care Journal** | Teacher meal/mood/hygiene journaling + parent read-only Daily Digest |
 | 4 | **Medication Safety** | Scheduled dose administration records and missed-dose alerts for parents and center admins |
@@ -15,7 +15,7 @@ A platform for special education centres built with **Next.js 16**, **FastAPI** 
 | 8 | **Teletherapy** | Scheduled remote sessions in an embedded Jitsi room, with therapist session summaries |
 | 9 | **Home Plan Bridge** | Therapist-assigned home activities, guardian daily logging, adherence tracking and per-activity discussion threads |
 | 10 | **Progress Tracking** | Measured mastery % per goal, per-goal progress charts against the 80% mastery line, early regression alerts |
-| 11 | **Care-Team Messaging** | One live, append-only thread per child for parent, caregivers, teacher, therapists and admins |
+| 11 | **Care-Team Messaging** | One live, append-only thread per child for parent, teacher, therapists and admins |
 | 12 | **Documents & Reports** | Private document sharing (PDF, images, Word) and printable progress reports |
 | 13 | **Appointment Reminders** | In-app reminders 24 h and 1 h before teletherapy and therapy sessions |
 | 14 | **Audit Log** | Append-only record of who changed or viewed which child's record, admin-only, CSV export |
@@ -109,11 +109,7 @@ lands in the pending queue, and the security rules stop a user changing their ow
 The first admin comes from `seed_firestore.py`. After that, admins approve new staff and parents
 from the Admin Panel.
 
-Staff must register with an `@specialcare360.com` address; parents and caregivers may use any email.
-
-A **caregiver** (a relative or home carer) registers with the Caregiver role. After approval, an
-admin links them to a child in Admin Panel -> Students -> Caregivers (up to three per child). They get
-a read-only family view, messages, documents and the same notifications as the parent.
+Staff must register with an `@specialcare360.com` address; parents may use any email.
 
 ## Notes
 
@@ -228,7 +224,7 @@ the viewer may already read and printed or saved as PDF.
 
 The backend scans every `APPOINTMENT_REMINDER_INTERVAL_SECONDS` (default 300)
 for scheduled teletherapy and therapy-timeline sessions and sends in-app
-reminders to the parent, linked caregivers and the therapist 24 hours and 1 hour
+reminders to the parent and the therapist 24 hours and 1 hour
 before. Each reminder is sent once; the server-only `appointmentReminders`
 collection records what has been sent. Requires the real service account and
 a continuously running backend.
@@ -237,7 +233,7 @@ a continuously running backend.
 
 - `docs/SRS.md` — software requirements specification with implementation status
 - `docs/USE_CASES.md` — use-case specifications
-- `docs/user-guides/` — guides for parents and caregivers, teachers and therapists, and admins
+- `docs/user-guides/` — guides for parents, teachers and therapists, and admins
 - `docs/UAT_PLAN.md` — user acceptance test plan and sign-off sheet
 - `docs/DEPLOYMENT.md` — production deployment, monitoring and backup runbook
 - `docs/SECURITY_TESTING.md` — security test results

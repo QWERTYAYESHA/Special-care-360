@@ -141,20 +141,6 @@
       ]
     },
     {
-      "collectionGroup": "students",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "centerId",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "caregiverIds",
-          "arrayConfig": "CONTAINS"
-        }
-      ]
-    },
-    {
       "collectionGroup": "homePlanMessages",
       "queryScope": "COLLECTION",
       "fields": [

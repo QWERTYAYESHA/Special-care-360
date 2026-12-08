@@ -12,7 +12,7 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
-from jose import jwt as jose_jwt
+import jwt as jose_jwt  # PyJWT; python-jose was removed from the project (unpatched CVEs)
 
 import file_storage
 import middleware.auth_middleware as auth_mw
@@ -35,8 +35,7 @@ def _store():
         "users/t1": {"uid": "t1", "role": "teacher", "status": "approved", "centerId": "c1", "name": "Teacher", "email": "t1@sc360.com"},
         "users/h1": {"uid": "h1", "role": "therapist", "status": "approved", "centerId": "c1", "name": "Therapist", "email": "h1@sc360.com"},
         "users/p1": {"uid": "p1", "role": "parent", "status": "approved", "centerId": "c1", "name": "Parent", "email": "p1@sc360.com"},
-        "users/cg1": {"uid": "cg1", "role": "caregiver", "status": "approved", "centerId": "c1", "name": "Caregiver"},
-        "students/s1": {"id": "s1", "name": "Sara", "centerId": "c1", "parentId": "p1", "teacherId": "t1", "therapistIds": ["h1"], "caregiverIds": ["cg1"]},
+        "students/s1": {"id": "s1", "name": "Sara", "centerId": "c1", "parentId": "p1", "teacherId": "t1", "therapistIds": ["h1"]},
         "invoices/inv1": {"studentId": "s1", "studentName": "Sara", "parentId": "p1", "centerId": "c1", "amount": 2500.50, "status": "pending"},
         "teletherapySessions/ts1": {"studentId": "s1", "centerId": "c1", "parentId": "p1", "roomName": "room-1"},
         "homePlanActivities/act1": {"studentId": "s1", "centerId": "c1", "parentId": "p1", "active": True},

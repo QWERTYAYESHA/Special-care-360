@@ -51,11 +51,11 @@ class AppointmentReminderTests(unittest.TestCase):
         self.db.data['teletherapySessions/tomorrow']['scheduledAt'] = at(timedelta(hours=22))
         self.assertEqual(send_appointment_reminders(self.db, NOW), 1)
 
-    def test_linked_caregivers_are_reminded_too(self):
+    def test_stale_caregiver_links_are_not_reminded(self):
         self.db.data['students/s1'] = {'caregiverIds': ['cg1']}
         send_appointment_reminders(self.db, NOW)
-        self.assertEqual({n['recipientId'] for n in self.notifications().values()}, {'p1', 'h1', 'cg1'})
-        self.assertEqual(len(self.notifications()), 9)
+        self.assertEqual({n['recipientId'] for n in self.notifications().values()}, {'p1', 'h1'})
+        self.assertEqual(len(self.notifications()), 6)
 
     def test_naive_times_are_read_as_pakistan_time(self):
         rows = [('x', {'status': 'Scheduled', 'date': '2026-11-21', 'startTime': '11:30'})]  # 06:30 UTC

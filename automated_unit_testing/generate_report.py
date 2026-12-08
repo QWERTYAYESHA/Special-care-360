@@ -228,14 +228,14 @@ TC = [
  "Pass","Pass","test_unit_student_access.py::test_valid_id_rejects_empty_or_whitespace","—",
  "Edge case. Added to the report in v1.1."),
 
-("TC-SA-13","Student Access — Caregiver Linked vs Unlinked",
- "Verify that a caregiver can access only a student whose caregiverIds lists them.",
- "Fixture copy with caregiverIds=['caregiver-1']; users caregiver-1 and caregiver-2, role caregiver, approved.",
- "1. Call authorize_student_data(caregiver-1, student) — expect no exception.\n2. Call authorize_student_data(caregiver-2, student) — expect HTTPException 403.",
- "caregiver-1 allowed; caregiver-2 receives HTTP 403.",
- "caregiver-1 returned without raising; caregiver-2 raised HTTPException 403.",
- "Pass","Pass","test_unit_student_access.py::test_linked_caregiver_allowed_unlinked_denied","—",
- "New in v1.1 with the caregiver role."),
+("TC-SA-13","Student Access — Retired Caregiver Role Denied",
+ "Verify that the removed caregiver role grants no access, even when a stale caregiverIds entry lists the user.",
+ "Fixture copy with caregiverIds=['caregiver-1']; user caregiver-1, role caregiver, approved.",
+ "1. Call authorize_student_data(caregiver-1, student) — expect HTTPException 403.",
+ "caregiver-1 receives HTTP 403.",
+ "caregiver-1 raised HTTPException 403.",
+ "Pass","Pass","test_unit_student_access.py::test_retired_caregiver_role_denied","—",
+ "Updated Dec 2026: the caregiver role was removed."),
 
 # ── MEDICATION SCHEDULE ───────────────────────────────────────────────────
 # Grace period: medication_schedule.dose_is_overdue(now, scheduled_at, grace_minutes=60)

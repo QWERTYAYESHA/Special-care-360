@@ -68,7 +68,6 @@ async function main() {
     { key: "teacher", email: "teacher@e2e.test", name: "E2E Teacher", role: "teacher", centerId: C1 },
     { key: "therapist", email: "therapist@e2e.test", name: "E2E Therapist", role: "therapist", centerId: C1 },
     { key: "parent", email: "parent@e2e.test", name: "E2E Parent", role: "parent", centerId: C1 },
-    { key: "caregiver", email: "caregiver@e2e.test", name: "E2E Caregiver", role: "caregiver", centerId: C1 },
     { key: "parent2", email: "parent2@e2e.test", name: "E2E Parent Two", role: "parent", centerId: C2 },
   ];
 
@@ -84,7 +83,7 @@ async function main() {
   // Student 1 (centre one), linked to every role.
   await setDoc("students/s1", {
     name: "E2E Student One", centerId: C1, parentId: uids.parent, teacherId: uids.teacher,
-    teacherIds: [uids.teacher], therapistIds: [uids.therapist], caregiverIds: [uids.caregiver], createdAt: now,
+    teacherIds: [uids.teacher], therapistIds: [uids.therapist], createdAt: now,
   });
   await setDoc("students/s1/medicalProfile/main", { allergies: [] });
   await setDoc("students/s1/carePlan/main", { goals: [] });
@@ -92,7 +91,7 @@ async function main() {
   // Student 2 (centre two), only parent2 is linked.
   await setDoc("students/s2", {
     name: "E2E Student Two", centerId: C2, parentId: uids.parent2, teacherId: "",
-    teacherIds: [], therapistIds: [], caregiverIds: [], createdAt: now,
+    teacherIds: [], therapistIds: [], createdAt: now,
   });
   await setDoc("students/s2/medicalProfile/main", { allergies: [] });
   await setDoc("students/s2/carePlan/main", { goals: [] });

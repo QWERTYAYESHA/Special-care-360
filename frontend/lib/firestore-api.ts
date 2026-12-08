@@ -35,6 +35,7 @@ import {
   DocumentSnapshot,
   Transaction,
 } from "firebase/firestore";
+import { sendPasswordResetEmail } from "firebase/auth";
 import { auth, db } from "./firebase";
 import { v4 as uuidv4 } from "uuid";
 import { confirmWithin } from "./workflow-state";
@@ -68,11 +69,6 @@ export interface AccessScope {
   uid: string;
   centerId: string;
   name?: string;
-}
-
-/** Parents and the caregivers they share a child with: read-mostly family views. */
-export function isGuardian(role: string | undefined | null): boolean {
-  return role === "parent" || role === "caregiver";
 }
 
 export function scopeOf(
@@ -139,21 +135,15 @@ async function notify(
   try {
     const student = typeof payload.studentId === "string" ? await studentsDb.get(payload.studentId) : null;
     if (!student) return;
-    // Caregivers the admin linked to the child hear what the guardian hears.
-    const recipients = recipientId === student.parentId
-      ? [recipientId, ...((student.caregiverIds as string[] | undefined) ?? [])]
-      : [recipientId];
-    for (const uid of new Set(recipients)) {
-      await addDoc(collection(db, "notifications"), {
-        recipientId: uid,
-        senderId: auth.currentUser?.uid ?? null,
-        read: false,
-        createdAt: serverTimestamp(),
-        ...payload,
-        centerId: student.centerId,
-        parentId: student.parentId,
-      });
-    }
+    await addDoc(collection(db, "notifications"), {
+      recipientId,
+      senderId: auth.currentUser?.uid ?? null,
+      read: false,
+      createdAt: serverTimestamp(),
+      ...payload,
+      centerId: student.centerId,
+      parentId: student.parentId,
+    });
   } catch (err) {
     console.warn("[notifications] delivery failed for", recipientId, err);
   }
@@ -181,7 +171,6 @@ export const studentsDb = {
     if (scope.role === "parent") constraints.push(where("centerId", "==", scope.centerId));
     if (scope.role === "teacher") constraints.push(where("teacherId", "==", scope.uid));
     if (scope.role === "therapist") constraints.push(where("therapistIds", "array-contains", scope.uid));
-    if (scope.role === "caregiver") constraints.push(where("caregiverIds", "array-contains", scope.uid));
     const snap = await getDocs(query(collection(db, "students"), ...constraints));
 
     // Resolve staff UIDs to names for display. Only admins may read the full
@@ -718,6 +707,32 @@ async function adminApi<T>(method: "POST" | "PUT", path: string, payload: unknow
   return body as T;
 }
 
+/**
+ * Asks Firebase Auth to email a set-password link to a newly created account.
+ * The continue link brings the person back to the sign-in page; if this
+ * domain is not on Firebase's authorised list, the email is sent without it.
+ */
+async function sendSetPasswordEmail(email: string): Promise<boolean> {
+  const settings = typeof window === "undefined" ? undefined : { url: `${window.location.origin}/` };
+  try {
+    await sendPasswordResetEmail(auth, email, settings);
+    return true;
+  } catch (err) {
+    const code = (err as { code?: string })?.code ?? "";
+    if (settings && (code === "auth/unauthorized-continue-uri" || code === "auth/invalid-continue-uri")) {
+      try {
+        await sendPasswordResetEmail(auth, email);
+        return true;
+      } catch (retryErr) {
+        console.warn("[accounts] set-password email failed:", retryErr);
+        return false;
+      }
+    }
+    console.warn("[accounts] set-password email failed:", err);
+    return false;
+  }
+}
+
 export const adminDb = {
   listPendingUsers: async (centerId: string) => {
     const snap = await getDocs(
@@ -738,13 +753,23 @@ export const adminDb = {
    * Creates a login and an approved profile in the admin's own centre. Done by
    * the API with the Admin SDK: the Firestore rules refuse every client-side
    * profile create, and the API removes the login again if the profile fails.
+   *
+   * The admin never sets a password. The new user is emailed a link to set
+   * their own: by the API when SMTP is configured, otherwise by Firebase Auth's
+   * password-reset email, sent from here. `inviteSent` is false only when both
+   * failed; the person can then use "Forgot password" on the sign-in page.
    */
   createUserAccount: async (input: {
-    name: string; email: string; password: string;
-    role: "admin" | "teacher" | "therapist" | "parent" | "caregiver"; subRole?: string;
-  }): Promise<{ id: string; name: string; email: string; role: string }> =>
-    adminApi("POST", "/api/admin/users", { ...input, name: input.name.trim(), email: input.email.trim() },
-      "Could not create the account. Check that the backend is running."),
+    name: string; email: string;
+    role: "admin" | "teacher" | "therapist" | "parent"; subRole?: string;
+  }): Promise<{ id: string; name: string; email: string; role: string; inviteSent: boolean }> => {
+    const created: { id: string; name: string; email: string; role: string; inviteEmail?: string } =
+      await adminApi("POST", "/api/admin/users", { ...input, name: input.name.trim(), email: input.email.trim() },
+        "Could not create the account. Check that the backend is running.");
+    if (created.inviteEmail === "sent") return { ...created, inviteSent: true };
+    return { ...created, inviteSent: await sendSetPasswordEmail(created.email) };
+  },
+>>>>>>> origin/main
 
   /**
    * Link (or replace) a student's parent. The API rewrites parentId on the
@@ -755,16 +780,16 @@ export const adminDb = {
     adminApi("PUT", `/api/admin/students/${encodeURIComponent(studentId)}/parent`, { parentId },
       "Could not link the parent. Check that the backend is running."),
 
-  createParentAccount: async ({ name, email, password }: {
-    name: string; email: string; password: string; centerId?: string;
-  }): Promise<{ id: string; name: string; email: string }> =>
-    adminDb.createUserAccount({ name, email, password, role: "parent" }),
+  createParentAccount: async ({ name, email }: {
+    name: string; email: string; centerId?: string;
+  }): Promise<{ id: string; name: string; email: string; inviteSent: boolean }> =>
+    adminDb.createUserAccount({ name, email, role: "parent" }),
 
-  createStaffAccount: async ({ name, email, password, role, subRole }: {
-    name: string; email: string; password: string;
-    role: "teacher" | "therapist" | "admin" | "caregiver"; subRole?: string; centerId?: string;
-  }): Promise<{ id: string; name: string; email: string }> =>
-    adminDb.createUserAccount({ name, email, password, role, subRole }),
+  createStaffAccount: async ({ name, email, role, subRole }: {
+    name: string; email: string;
+    role: "teacher" | "therapist" | "admin"; subRole?: string; centerId?: string;
+  }): Promise<{ id: string; name: string; email: string; inviteSent: boolean }> =>
+    adminDb.createUserAccount({ name, email, role, subRole }),
 
   listAllUsers: async (centerId: string) => {
     const snap = await getDocs(

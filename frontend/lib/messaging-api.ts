@@ -1,10 +1,10 @@
 /**
  * messaging-api.ts — care-team messaging (Charter scope: secure messaging
- * between parents, therapists and caregivers).
+ * between parents, teachers and therapists).
  *
  * One conversation per child. Its members are exactly the people the rules
  * already let see that child: the linked guardian, the assigned teacher,
- * therapists and caregivers, and the centre's admins. Messages are
+ * therapists, and the centre's admins. Messages are
  * append-only; nobody can edit or delete what was said.
  *
  * Like every other collection, messages carry `centerId` and `parentId`, and
@@ -38,7 +38,6 @@ function teamRecipients(student: StudentDoc, senderId: string): string[] {
   if (student.parentId) ids.add(student.parentId);
   if (student.teacherId) ids.add(student.teacherId);
   (student.therapistIds ?? []).forEach((id) => ids.add(id));
-  ((student.caregiverIds as string[] | undefined) ?? []).forEach((id) => ids.add(id));
   ids.delete(senderId);
   return [...ids];
 }

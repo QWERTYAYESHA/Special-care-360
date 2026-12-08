@@ -5,7 +5,7 @@
         string uid PK "document id = auth uid"
         string name
         string email
-        string role "admin|teacher|therapist|parent|caregiver"
+        string role "admin|teacher|therapist|parent"
         string centerId FK
         string status "pending|approved|disabled"
         string photoUrl "optional"
@@ -26,7 +26,6 @@
         string parentId FK "guardian uid"
         string teacherId FK
         string[] therapistIds FK
-        string[] caregiverIds FK "max 3, optional"
         string enrollmentDate
         string iepStatus
         string photoUrl
@@ -326,7 +325,6 @@
     USERS ||--o{ STUDENTS : "parentId guardian"
     USERS ||--o{ STUDENTS : "teacherId assigned"
     USERS ||--o{ STUDENTS : "therapistIds[] assigned"
-    USERS ||--o{ STUDENTS : "caregiverIds[] linked"
     STUDENTS ||--|| MEDICAL_PROFILE : "subcollection medicalProfile/main"
     STUDENTS ||--|| CARE_PLAN : "subcollection carePlan/main"
     STUDENTS ||--o{ IEP_RECORDS : "subcollection iepRecords"

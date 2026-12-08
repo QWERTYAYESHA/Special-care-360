@@ -100,7 +100,7 @@ before(async () => {
       ['h2', 'therapist', 'c1', 'approved'],
       ['p1', 'parent', 'c1', 'approved'],
       ['p2', 'parent', 'c1', 'approved'],
-      ['cg1', 'caregiver', 'c1', 'approved'],
+      ['cg1', 'caregiver', 'c1', 'approved'], // leftover profile from the retired caregiver role
       ['pending', 'teacher', 'c1', 'pending'],
     ];
     for (const [uid, role, centerId, status] of users) {
@@ -122,31 +122,31 @@ test('Firestore Matrix: READ permissions across all collections and all 7 actor 
   const readExpectations = [
     ['users/t1', ['a1', 't1']],
     ['centers/c1', ['a1', 't1', 'h1', 'p1', 'cg1', 'pending']],
-    ['students/s1', ['a1', 't1', 'h1', 'p1', 'cg1']],
-    ['students/s1/medicalProfile/main', ['a1', 't1', 'h1', 'p1', 'cg1']],
-    ['students/s1/carePlan/main', ['a1', 't1', 'h1', 'p1', 'cg1']],
-    ['students/s1/iepRecords/iep1', ['a1', 't1', 'h1', 'p1', 'cg1']],
-    ['students/s1/medicationAdministrations/dose1', ['a1', 't1', 'h1', 'p1', 'cg1']],
-    ['dailyCareJournals/j1', ['a1', 't1', 'h1', 'p1', 'cg1']],
-    ['abcIncidents/abc1', ['a1', 't1', 'h1', 'p1', 'cg1']],
-    ['panicAlerts/pa1', ['a1', 't1', 'h1', 'p1', 'cg1']],
-    ['notifications/n1', ['cg1']], // recipientId == cg1
+    ['students/s1', ['a1', 't1', 'h1', 'p1']],
+    ['students/s1/medicalProfile/main', ['a1', 't1', 'h1', 'p1']],
+    ['students/s1/carePlan/main', ['a1', 't1', 'h1', 'p1']],
+    ['students/s1/iepRecords/iep1', ['a1', 't1', 'h1', 'p1']],
+    ['students/s1/medicationAdministrations/dose1', ['a1', 't1', 'h1', 'p1']],
+    ['dailyCareJournals/j1', ['a1', 't1', 'h1', 'p1']],
+    ['abcIncidents/abc1', ['a1', 't1', 'h1', 'p1']],
+    ['panicAlerts/pa1', ['a1', 't1', 'h1', 'p1']],
+    ['notifications/n1', ['cg1']], // recipient only: a notification is readable by its recipient
     ['staff/st1', ['a1', 't1', 'h1']],
-    ['invoices/inv1', ['a1', 'p1']], // caregiver excluded on invoices
-    ['payments/pay1', ['a1', 'p1']], // caregiver excluded on payments
-    ['teletherapySessions/ts1', ['a1', 't1', 'h1', 'p1', 'cg1']],
-    ['homePlanActivities/hpa1', ['a1', 't1', 'h1', 'p1', 'cg1']],
-    ['homePlanLogs/hpl1', ['a1', 't1', 'h1', 'p1', 'cg1']],
-    ['homePlanMessages/hpm1', ['a1', 't1', 'h1', 'p1', 'cg1']],
+    ['invoices/inv1', ['a1', 'p1']],
+    ['payments/pay1', ['a1', 'p1']],
+    ['teletherapySessions/ts1', ['a1', 't1', 'h1', 'p1']],
+    ['homePlanActivities/hpa1', ['a1', 't1', 'h1', 'p1']],
+    ['homePlanLogs/hpl1', ['a1', 't1', 'h1', 'p1']],
+    ['homePlanMessages/hpm1', ['a1', 't1', 'h1', 'p1']],
     ['regressionAlerts/ra1', ['a1', 't1', 'h1']], // guardians excluded
-    ['milestoneObservations/mo1', ['a1', 't1', 'h1', 'p1', 'cg1']],
-    ['studentDocuments/doc1', ['a1', 't1', 'h1', 'p1', 'cg1']],
+    ['milestoneObservations/mo1', ['a1', 't1', 'h1', 'p1']],
+    ['studentDocuments/doc1', ['a1', 't1', 'h1', 'p1']],
     ['onlinePayments/op1', []],
     ['appointmentReminders/ar1', []],
-    ['careMessages/cm1', ['a1', 't1', 'h1', 'p1', 'cg1']],
+    ['careMessages/cm1', ['a1', 't1', 'h1', 'p1']],
     ['auditLogs/al1', ['a1']],
     ['regressionState/rs1', []],
-    ['therapySessions/sess1', ['a1', 't1', 'h1', 'p1']], // caregiver excluded on therapySessions
+    ['therapySessions/sess1', ['a1', 't1', 'h1', 'p1']],
   ];
 
   for (const [docPath, allowedActors] of readExpectations) {
@@ -230,7 +230,7 @@ test('Firestore Matrix: CREATE, UPDATE, DELETE across clinical, operational, and
     transferSubmission: { reference: 'TXN-1234', submittedBy: 'p1', submittedAt: serverTimestamp(), status: 'pending' },
   }));
 
-  // Therapy sessions: staff create, therapist/admin update/delete, parent & caregiver denied write
+  // Therapy sessions: staff create, therapist/admin update/delete, parent and the retired caregiver role denied write
   for (const actor of ['p1', 'cg1', 'pending', 'unauth']) {
     await assertFails(setDoc(doc(dbFor(actor), 'therapySessions/sess_x'), {
       ...linked, therapistId: 'h1', createdBy: actor,
@@ -243,7 +243,7 @@ test('Firestore Matrix: CREATE, UPDATE, DELETE across clinical, operational, and
   await assertSucceeds(deleteDoc(doc(dbFor('a1'), 'therapySessions/sess_t1')));
 });
 
-test('Firestore Matrix: Self-service role/status escalation denied & Caregiver read-only checks', async () => {
+test('Firestore Matrix: Self-service role/status escalation denied & retired caregiver role has no access', async () => {
   // Nobody can escalate or alter their own role, status, centerId, or uid
   for (const actor of ['t1', 'h1', 'p1', 'cg1', 'pending']) {
     const db = dbFor(actor);
@@ -255,15 +255,15 @@ test('Firestore Matrix: Self-service role/status escalation denied & Caregiver r
   // Only name / photoUrl allowed on own profile
   await assertSucceeds(updateDoc(doc(dbFor('cg1'), 'users/cg1'), { name: 'Grandmother Updated' }));
 
-  // Self-registration must enforce status=='pending' and uid==auth.uid
+  // No self-registration: the rules refuse every client-side profile create
   await assertFails(setDoc(doc(dbFor('new_approved'), 'users/new_approved'), {
-    uid: 'new_approved', role: 'caregiver', centerId: 'c1', status: 'approved',
+    uid: 'new_approved', role: 'parent', centerId: 'c1', status: 'approved',
   }));
-  await assertSucceeds(setDoc(doc(dbFor('new_pending'), 'users/new_pending'), {
-    uid: 'new_pending', role: 'caregiver', centerId: 'c1', status: 'pending',
+  await assertFails(setDoc(doc(dbFor('new_pending'), 'users/new_pending'), {
+    uid: 'new_pending', role: 'parent', centerId: 'c1', status: 'pending',
   }));
 
-  // Caregiver read-only enforcement across all non-messaging collections
+  // A leftover caregiver profile, still listed in s1.caregiverIds, can write nothing
   const cgDb = dbFor('cg1');
   const caregiverDeniedWrites = [
     setDoc(doc(cgDb, 'students/s_cg'), { name: 'X', centerId: 'c1', parentId: 'p1', teacherId: 't1', therapistIds: ['h1'] }),
@@ -285,8 +285,8 @@ test('Firestore Matrix: Self-service role/status escalation denied & Caregiver r
   for (const op of caregiverDeniedWrites) {
     await assertFails(op);
   }
-  // Note per firestore.rules: caregivers CAN send careMessages and homePlanMessages (comment line 46: "sees the child read-only and may message")
-  await assertSucceeds(setDoc(doc(cgDb, 'careMessages/cm_cg'), {
+  // ...including the care-team thread, which the role could once post to
+  await assertFails(setDoc(doc(cgDb, 'careMessages/cm_cg'), {
     ...linked, senderId: 'cg1', senderName: 'Caregiver', senderRole: 'caregiver',
     text: 'Checking in', createdAt: serverTimestamp(),
   }));

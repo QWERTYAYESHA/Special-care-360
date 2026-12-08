@@ -55,7 +55,7 @@ def safe_filename(filename: str) -> str:
 
 
 def context(student_id: str, user: dict):
-    require_role(user, ["admin", "teacher", "therapist", "parent", "caregiver"])
+    require_role(user, ["admin", "teacher", "therapist", "parent"])
     if is_placeholder_mode():
         raise HTTPException(503, "Document sharing requires live Firebase authentication.")
     db = get_db()
@@ -63,7 +63,7 @@ def context(student_id: str, user: dict):
 
 
 def notify_team(db, student: dict, student_id: str, user: dict, title: str) -> None:
-    recipients = {student.get("parentId"), student.get("teacherId"), *student.get("therapistIds", []), *student.get("caregiverIds", [])}
+    recipients = {student.get("parentId"), student.get("teacherId"), *student.get("therapistIds", [])}
     recipients.discard(None)
     recipients.discard("")
     recipients.discard(user["uid"])

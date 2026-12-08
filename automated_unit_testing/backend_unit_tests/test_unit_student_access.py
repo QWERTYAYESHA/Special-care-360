@@ -15,7 +15,7 @@ def _require_approved_single_center(user: dict):
     if (
         user.get("status") != "approved"
         or not user.get("uid")
-        or user.get("role") not in ("admin", "teacher", "therapist", "parent", "caregiver")
+        or user.get("role") not in ("admin", "teacher", "therapist", "parent")
     ):
         raise HTTPException(403, "An approved account is required")
 
@@ -71,13 +71,12 @@ class StudentAccessUnitTests(unittest.TestCase):
         except HTTPException:
             self.fail("Assigned therapist should be authorized")
 
-    def test_linked_caregiver_allowed_unlinked_denied(self):
-        """TC-ACCESS-05: Caregiver sees only a child an admin linked them to via caregiverIds."""
+    def test_retired_caregiver_role_denied(self):
+        """TC-ACCESS-05: The caregiver role was removed; a stale caregiverIds link grants nothing."""
         student = dict(self.student, caregiverIds=["caregiver-1"])
-        linked = {"uid": "caregiver-1", "role": "caregiver", "status": "approved"}
-        authorize_student_data(linked, student)
+        leftover = {"uid": "caregiver-1", "role": "caregiver", "status": "approved"}
         with self.assertRaises(HTTPException) as cm:
-            authorize_student_data(dict(linked, uid="caregiver-2"), student)
+            authorize_student_data(leftover, student)
         self.assertEqual(cm.exception.status_code, 403)
 
     # ----------------- NEGATIVE TEST CASES -----------------

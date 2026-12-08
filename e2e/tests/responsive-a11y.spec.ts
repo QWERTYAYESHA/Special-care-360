@@ -24,21 +24,21 @@ const VIEWPORT_HEIGHT = 900;
 const SCREENSHOTS_DIR = path.join(path.resolve(process.cwd(), ".."), "docs", "screenshots");
 const CSV_PATH = path.join(path.resolve(process.cwd(), ".."), "docs", "a11y_responsive.csv");
 
-type RoleKey = "admin" | "teacher" | "therapist" | "parent" | "caregiver";
+type RoleKey = "admin" | "teacher" | "therapist" | "parent";
 
 type NavItem = { label: string; href: string };
 
 // Source of truth: frontend/components/layout/Sidebar.tsx (NAV_ITEMS + roles).
 const NAV_ITEMS: Array<NavItem & { roles: RoleKey[] }> = [
-  { href: "/dashboard/students", label: "Students", roles: ["admin", "teacher", "therapist", "parent", "caregiver"] },
+  { href: "/dashboard/students", label: "Students", roles: ["admin", "teacher", "therapist", "parent"] },
   { href: "/dashboard/iep-builder", label: "IEP Builder", roles: ["admin", "teacher", "therapist", "parent"] },
-  { href: "/dashboard/daily-care", label: "Daily Care", roles: ["admin", "teacher", "parent", "caregiver"] },
-  { href: "/dashboard/abc-tracker", label: "ABC Tracker", roles: ["admin", "teacher", "therapist", "parent", "caregiver"] },
+  { href: "/dashboard/daily-care", label: "Daily Care", roles: ["admin", "teacher", "parent"] },
+  { href: "/dashboard/abc-tracker", label: "ABC Tracker", roles: ["admin", "teacher", "therapist", "parent"] },
   { href: "/dashboard/therapy-timeline", label: "Dynamic Therapy Timeline", roles: ["admin", "teacher", "therapist", "parent"] },
   { href: "/dashboard/teletherapy", label: "Teletherapy", roles: ["admin", "therapist", "teacher", "parent"] },
   { href: "/dashboard/home-plan", label: "Home Plan", roles: ["admin", "therapist", "teacher", "parent"] },
-  { href: "/dashboard/messages", label: "Messages", roles: ["admin", "teacher", "therapist", "parent", "caregiver"] },
-  { href: "/dashboard/documents", label: "Documents & Reports", roles: ["admin", "teacher", "therapist", "parent", "caregiver"] },
+  { href: "/dashboard/messages", label: "Messages", roles: ["admin", "teacher", "therapist", "parent"] },
+  { href: "/dashboard/documents", label: "Documents & Reports", roles: ["admin", "teacher", "therapist", "parent"] },
   { href: "/dashboard/fees", label: "Fees & Billing", roles: ["parent"] },
   { href: "/dashboard/admin/alerts", label: "Alerts", roles: ["admin"] },
   { href: "/dashboard/admin", label: "Admin Panel", roles: ["admin"] },
@@ -70,12 +70,6 @@ const ROLE_CONFIG: Record<
   parent: {
     email: "parent@e2e.test",
     roleButton: /Parent Login/i,
-    expectedPath: /\/dashboard\/students/,
-    landingLabel: "Students",
-  },
-  caregiver: {
-    email: "caregiver@e2e.test",
-    roleButton: /Caregiver Login/i,
     expectedPath: /\/dashboard\/students/,
     landingLabel: "Students",
   },
@@ -239,7 +233,7 @@ function printRuleSummary(rows: Row[], role: RoleKey): void {
 test.describe("Stage 4c - Responsive + A11y (local emulators)", () => {
   test.describe.configure({ mode: "serial" });
 
-  for (const role of ["admin", "teacher", "therapist", "parent", "caregiver"] as const) {
+  for (const role of ["admin", "teacher", "therapist", "parent"] as const) {
     test(`${role} - responsive + axe sweep across sidebar pages`, async ({ page }) => {
       // One test per role. Generous overall timeout; individual actions/waits use 20s.
       test.setTimeout(15 * 60 * 1000);

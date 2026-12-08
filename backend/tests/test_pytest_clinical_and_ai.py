@@ -134,13 +134,18 @@ def test_ai_abc_under_5_incidents_and_bug07_missing_gemini_key(api_client):
         assert r4.status_code == 200
         assert "at least 5 logged ABC incidents" in r4.json()["report"]
 
-    # BUG-07: >=5 incidents with COHERE_API_KEY set but GEMINI_API_KEY missing returns 503
-    # even though the endpoint actually calls Cohere (command-r-08-2024), never Gemini!
+    # BUG-07: >=5 incidents with COHERE_API_KEY set but GEMINI_API_KEY missing used to return 503
+    # even though the endpoint calls Cohere, never Gemini. Fixed on main: a Cohere-only setup is
+    # accepted. Updated at merge to assert the fix (and the provider call is mocked, so no network).
     _seed_abc(db, 5)
     with patch.object(ai_insights, "get_db", return_value=db), \
-         patch.dict(os.environ, {"COHERE_API_KEY": "cohere-only"}, clear=True):
+         patch.dict(os.environ, {"COHERE_API_KEY": "cohere-only"}, clear=True), \
+         patch.object(ai_insights, "request_cohere", new_callable=AsyncMock,
+                      side_effect=httpx.ConnectError("offline in test")) as cohere:
         r_bug07 = client.get("/ai-insights/abc/s1")
-        assert r_bug07.status_code == 503
+        assert r_bug07.status_code != 503, "BUG-07 regressed: Cohere-only configuration refused"
+        assert r_bug07.status_code == 200
+        assert cohere.await_count >= 1
 
 
 def test_ai_abc_and_iep_mocked_provider_failures_and_empty_student(api_client):
@@ -163,16 +168,20 @@ def test_ai_abc_and_iep_mocked_provider_failures_and_empty_student(api_client):
         assert r_empty_iep.json()["sufficientData"] is False
         assert r_empty_iep.json()["goals"] == []
 
-        # Malformed JSON from Cohere on IEP -> clinical baseline fallback (non-empty goals)
+        # Malformed JSON from Cohere on IEP. Updated at merge: main deliberately discards output that
+        # fails its safety checks (502) instead of substituting baseline goals the AI did not write.
         with patch.object(ai_insights, "request_cohere", new_callable=AsyncMock, return_value={"text": "NOT VALID JSON {{{"}):
             r_malformed = client.post("/ai-insights/iep/s1")
-            assert r_malformed.status_code == 200
-            assert r_malformed.json()["sufficientData"] is True
-            assert len(r_malformed.json()["goals"]) >= 1
+            assert r_malformed.status_code == 502
+            assert "goals" not in r_malformed.json()
 
         # Next-goal with empty achieved_goal + Cohere timeout -> expect graceful fallback or 502/503 (not raw 500)
         with patch.object(ai_insights, "request_cohere", new_callable=AsyncMock, side_effect=RuntimeError("timeout")):
-            r_next = client.post("/ai-insights/iep/s1/next-goal", json={"achieved_goal": {}})
+            # Updated at merge: main identifies the achieved goal by id (goalId) instead of a free-form
+            # body, so the empty-goal case is a 422 and the outage case uses the seeded achieved goal.
+            r_empty_goal = client.post("/ai-insights/iep/s1/next-goal", json={"achieved_goal": {}})
+            assert r_empty_goal.status_code == 422
+            r_next = client.post("/ai-insights/iep/s1/next-goal", json={"goalId": "g_mastered"})
             assert r_next.status_code in (200, 502, 503), f"Raw 500 on AI outage: {r_next.text}"
 
 

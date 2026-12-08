@@ -14,7 +14,6 @@ import path from "node:path";
  * 1) Teacher opens Daily Care via sidebar, confirms "not administered" requires a note,
  *    then records the dose as administered.
  * 2) Parent opens Daily Care via sidebar, sees the administered status read-only.
- * 3) Caregiver opens Daily Care via sidebar, confirms they cannot record.
  *
  * Notes:
  * - Medication administration lives on /dashboard/daily-care (MedicationAdministration component).
@@ -95,12 +94,11 @@ async function selectStudentIfNeeded(page: Page, studentName: string): Promise<v
 test.describe("Stage 4b - Medication Administration (local emulators)", () => {
   test.setTimeout(5 * 60 * 1000);
 
-  test("teacher records dose, not-given requires note, parent read-only, caregiver cannot record", async ({
+  test("teacher records dose, not-given requires note, parent read-only", async ({
     browser,
   }) => {
     let teacherContext: BrowserContext | null = null;
     let parentContext: BrowserContext | null = null;
-    let caregiverContext: BrowserContext | null = null;
 
     try {
       // ── 1) Teacher: "not administered" requires a note, then record as administered ──
@@ -203,50 +201,9 @@ test.describe("Stage 4b - Medication Administration (local emulators)", () => {
 
       await parentContext.close();
       parentContext = null;
-
-      // ── 3) Caregiver cannot record ─────────────────────────────────────────
-      caregiverContext = await browser.newContext();
-      const caregiverPage = await caregiverContext.newPage();
-
-      await loginAs(caregiverPage, {
-        roleButton: /Caregiver Login/i,
-        email: "caregiver@e2e.test",
-        expectedPath: /\/dashboard\/students/,
-      });
-
-      await openDailyCareViaSidebar(caregiverPage);
-      await selectStudentIfNeeded(caregiverPage, STUDENT_NAME);
-
-      const caregiverMedSection = caregiverPage.locator(
-        'section[aria-labelledby="medication-administration-heading"]'
-      );
-      await expect(caregiverMedSection).toBeVisible({ timeout: ACTION_TIMEOUT });
-      const caregiverDoseCard = caregiverMedSection.locator("article", { hasText: MED_NAME }).first();
-      await expect(caregiverDoseCard).toBeVisible({ timeout: ACTION_TIMEOUT });
-
-      // Caregiver cannot record (no buttons, no reason input).
-      await expect(caregiverDoseCard.getByRole("button", { name: /record given/i })).toHaveCount(0);
-      await expect(caregiverDoseCard.getByRole("button", { name: /not given/i })).toHaveCount(0);
-      await expect(
-        caregiverDoseCard.getByRole("textbox", { name: /reason dose was not given/i })
-      ).toHaveCount(0);
-
-      // Status remains visible (read-only).
-      await expect(caregiverDoseCard.getByText(/administered/i).first()).toBeVisible({
-        timeout: ACTION_TIMEOUT,
-      });
-
-      await caregiverPage.screenshot({
-        path: screenshotPath("medication-caregiver-readonly.png"),
-        fullPage: true,
-      });
-
-      await caregiverContext.close();
-      caregiverContext = null;
     } finally {
       await teacherContext?.close();
       await parentContext?.close();
-      await caregiverContext?.close();
     }
   });
 });

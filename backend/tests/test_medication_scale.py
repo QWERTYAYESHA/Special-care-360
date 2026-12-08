@@ -10,6 +10,13 @@ from medication_monitor import check_missed_medication_doses
 from medication_schedule import dose_id
 
 NOW = datetime(2026, 10, 6, 12, 0, tzinfo=timezone(timedelta(hours=5)))
+
+
+def expire_cache():
+    """Age the schedule cache past its TTL. time.monotonic() counts from boot, so setting
+    'built' to 0 only looks expired once the machine has been up longer than the TTL,
+    which a freshly started CI runner is not."""
+    medication_monitor._cache["built"] = time.monotonic() - medication_monitor.SCHEDULE_TTL_SECONDS - 1
 MED = {"id": "med1", "name": "Synthetic medication", "times": ["08:00", "10:00"]}
 
 
@@ -74,7 +81,7 @@ class MedicationScaleTests(unittest.TestCase):
         self.db.data[key] = {"status": "administered"}
         check_missed_medication_doses(NOW)
         self.db.data[key] = {"status": "not_administered", "alertSent": False}
-        medication_monitor._cache["built"] = 0.0  # TTL elapsed
+        expire_cache()
         self.assertEqual(check_missed_medication_doses(NOW + timedelta(minutes=5)), 1)
         self.assertTrue(self.db.data[key]["alertSent"])
 
@@ -82,7 +89,7 @@ class MedicationScaleTests(unittest.TestCase):
         check_missed_medication_doses(NOW)
         self.db.data["students/s500/medicalProfile/main"] = {"medications": [dict(MED)]}
         self.assertEqual(check_missed_medication_doses(NOW + timedelta(minutes=1)), 0)  # cached
-        medication_monitor._cache["built"] = 0.0
+        expire_cache()
         self.assertEqual(check_missed_medication_doses(NOW + timedelta(minutes=5)), 2)
 
     def test_archived_children_are_not_monitored(self):

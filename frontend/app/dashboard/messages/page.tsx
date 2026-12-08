@@ -9,7 +9,7 @@ import { careMessagesDb, MAX_MESSAGE_LENGTH, type CareMessage } from "@/lib/mess
 import { useStudentViewAudit } from "@/lib/use-view-audit";
 
 const ROLE_LABEL: Record<string, string> = {
-  admin: "Admin", teacher: "Teacher", therapist: "Therapist", parent: "Parent", caregiver: "Caregiver",
+  admin: "Admin", teacher: "Teacher", therapist: "Therapist", parent: "Parent",
 };
 
 export default function MessagesPage() {

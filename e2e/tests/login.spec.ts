@@ -44,15 +44,6 @@ const ROLES = [
       await expect(page.getByText("E2E Student One").first()).toBeVisible();
     },
   },
-  {
-    key: "caregiver",
-    email: "caregiver@e2e.test",
-    roleButtonName: /Caregiver Login/i,
-    expectedPath: /\/dashboard\/students/,
-    landmark: async (page: Page) => {
-      await expect(page.getByText("E2E Student One").first()).toBeVisible();
-    },
-  },
 ] as const;
 
 test.describe("Stage 4a - login (all roles)", () => {

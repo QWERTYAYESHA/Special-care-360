@@ -63,7 +63,8 @@ def test_health_and_root_endpoints(api_client):
     body = r_root.json()
     assert body["app"] == "Special Care 360 API"
     assert body["status"] == "running"
-    assert isinstance(body["allowed_origins"], list)
+    # Updated at merge: since 16ef56c the root endpoint no longer discloses the CORS origin list.
+    assert "allowed_origins" not in body
 
 
 # ── Real Auth Middleware (get_current_user, require_approved, require_role) ─
@@ -110,69 +111,52 @@ def test_require_approved_and_require_role_enforce_real_center_and_status():
 # ── Real routers/auth.py ─────────────────────────────────────────────────────
 
 def test_auth_register_and_profile_real_endpoints(api_client):
+    """Updated at merge: self-registration was removed on main (3634736, admin-only accounts).
+
+    The baseline checks here (forced 'pending' status, forged uid, path traversal) guarded the
+    self-registration routes. Those routes no longer exist, so the test now proves they stay gone
+    and that nothing is written when they are called.
+    """
     _, client = api_client
     db = _seed_store()
+    before = dict(db.data)
     with patch.object(auth_router, "get_db", return_value=db), \
          patch.object(auth_mw, "verify_token", return_value={"uid": "new_u1", "email": "new@specialcare360.com"}):
-        # Register valid teacher -> pending
-        r1 = client.post("/api/auth/register", json={
+        r_reg = client.post("/api/auth/register", json={
             "name": "New Teacher", "email": "new@specialcare360.com",
             "password": "Password123!", "role": "teacher", "centerId": "c1",
         }, headers={"Authorization": "Bearer tok"})
-        assert r1.status_code == 200
-        assert r1.json()["status"] == "pending"
-        assert db.data["pending_registrations/new@specialcare360_com"]["status"] == "pending"
-
-        # Unknown role -> 400
-        r_bad_role = client.post("/api/auth/register", json={
-            "name": "X", "email": "x@y.com", "password": "Password123!", "role": "superadmin", "centerId": "c1",
-        }, headers={"Authorization": "Bearer tok"})
-        assert r_bad_role.status_code == 400
-
-        # Unknown center -> 404
-        r_no_ctr = client.post("/api/auth/register", json={
-            "name": "X", "email": "x@y.com", "password": "Password123!", "role": "teacher", "centerId": "c_missing",
-        }, headers={"Authorization": "Bearer tok"})
-        assert r_no_ctr.status_code == 404
-
-        # Path traversal centerId -> 400
-        r_trav = client.post("/api/auth/register", json={
-            "name": "X", "email": "x@y.com", "password": "Password123!", "role": "teacher", "centerId": "../c1",
-        }, headers={"Authorization": "Bearer tok"})
-        assert r_trav.status_code == 400
-
-        # Create profile forces pending even when requesting admin
+        assert r_reg.status_code in (404, 405)
         r_prof = client.post("/api/auth/profile", json={
             "uid": "new_u1", "name": "Attempt Admin", "role": "admin", "centerId": "c1",
         }, headers={"Authorization": "Bearer tok"})
-        assert r_prof.status_code == 200
-        assert db.data["users/new_u1"]["status"] == "pending"
-
-        # Duplicate profile -> 409
-        r_dup = client.post("/api/auth/profile", json={
-            "uid": "new_u1", "name": "Attempt Admin", "role": "admin", "centerId": "c1",
-        }, headers={"Authorization": "Bearer tok"})
-        assert r_dup.status_code == 409
-
-        # Forged body uid -> 403
-        with patch.object(auth_mw, "verify_token", return_value={"uid": "new_u2", "email": "u2@test.com"}):
-            r_forge = client.post("/api/auth/profile", json={
-                "uid": "new_u1", "name": "Forge", "role": "parent", "centerId": "c1",
-            }, headers={"Authorization": "Bearer tok"})
-            assert r_forge.status_code == 403
+        assert r_prof.status_code in (404, 405)
+    assert db.data == before
+    assert "users/new_u1" not in db.data
 
 
-def test_auth_caregiver_role_supported_in_register_and_profile(api_client):
-    """SRS / firestore.rules support 5 roles including caregiver; verify backend auth router."""
-    _, client = api_client
+def test_account_roles_and_retired_caregiver_role(api_client):
+    """Accounts are created only by an admin through POST /api/admin/users
+    (routers/accounts.py). The four supported roles are accepted; the retired
+    caregiver role is refused, and a non-admin cannot use the route at all.
+    """
+    from pydantic import ValidationError
+    from routers.accounts import AccountCreate
+
+    for role in ("admin", "teacher", "therapist", "parent"):
+        assert AccountCreate(name="Grandmother", email="cg@example.com", role=role).role == role
+    for role in ("caregiver", "superadmin"):
+        with pytest.raises(ValidationError):
+            AccountCreate(name="X", email="x@example.com", role=role)
+
+    app, client = api_client
     db = _seed_store()
-    with patch.object(auth_router, "get_db", return_value=db), \
-         patch.object(auth_mw, "verify_token", return_value={"uid": "new_cg", "email": "cg@example.com"}):
-        r_reg = client.post("/api/auth/register", json={
-            "name": "Grandmother", "email": "cg@example.com",
-            "password": "Password123!", "role": "caregiver", "centerId": "c1",
-        }, headers={"Authorization": "Bearer tok"})
-        assert r_reg.status_code == 200, f"Caregiver rejected by auth/register: {r_reg.text}"
+    app.dependency_overrides[auth_mw.get_current_user] = lambda: {"uid": "t1", "role": "teacher", "status": "approved", "centerId": "c1"}
+    r = client.post("/api/admin/users", json={
+        "name": "Grandmother", "email": "cg@example.com", "password": "Password123!", "role": "parent",
+    })
+    assert r.status_code == 403
+    assert not any(k.startswith("users/") and v.get("email") == "cg@example.com" for k, v in db.data.items())
 
 
 def test_auth_me_and_offboard_real_endpoints(api_client):
@@ -206,11 +190,12 @@ def test_real_student_access_enforces_center_and_roles():
     s_c2 = db.data["students/s_c2"]
 
     # Allowed in c1
-    for uid in ("a1", "t1", "h1", "p1", "cg1"):
+    for uid in ("a1", "t1", "h1", "p1"):
         student_access.authorize_student_data(db.data[f"users/{uid}"], s1)
 
-    # Denied in c1 (unassigned / wrong family / unlinked caregiver / unapproved)
-    for uid in ("t2", "h2", "p2", "cg2", "pending1", "disabled1", "no_center"):
+    # Denied in c1 (unassigned / wrong family / retired caregiver role, even
+    # when still listed in caregiverIds / unapproved)
+    for uid in ("t2", "h2", "p2", "cg1", "cg2", "pending1", "disabled1", "no_center"):
         with pytest.raises(HTTPException) as exc:
             student_access.authorize_student_data(db.data[f"users/{uid}"], s1)
         assert exc.value.status_code == 403
@@ -256,7 +241,7 @@ def test_validate_assignments_limits_and_center():
 
 # ── Real routers/students.py ─────────────────────────────────────────────────
 
-def test_students_list_empty_and_caregiver_access(api_client):
+def test_students_list_empty_and_retired_caregiver_denied(api_client):
     app, client = api_client
     empty_db = Store({"users/a1": {"uid": "a1", "role": "admin", "status": "approved", "centerId": "c1"}})
     app.dependency_overrides[auth_mw.get_current_user] = lambda: empty_db.data["users/a1"]
@@ -265,12 +250,12 @@ def test_students_list_empty_and_caregiver_access(api_client):
         assert r_empty.status_code == 200
         assert r_empty.json() == []
 
-    # Caregiver access on GET /api/students
+    # The caregiver role was removed: a leftover caregiver profile gets 403, not a list.
     db = _seed_store()
     app.dependency_overrides[auth_mw.get_current_user] = lambda: db.data["users/cg1"]
     with patch.object(students_router, "get_db", return_value=db):
         r_cg = client.get("/api/students?centerId=c1")
-        assert r_cg.status_code == 200, f"Caregiver denied on GET /api/students: {r_cg.text}"
+        assert r_cg.status_code == 403, f"Caregiver unexpectedly allowed on GET /api/students: {r_cg.text}"
 
 
 @pytest.mark.parametrize("age_years,expected_code", [

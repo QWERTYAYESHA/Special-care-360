@@ -38,15 +38,14 @@ def _sec_store():
         "users/h1": {"uid": "h1", "role": "therapist", "status": "approved", "centerId": "c1", "name": "Therapist"},
         "users/p1": {"uid": "p1", "role": "parent", "status": "approved", "centerId": "c1", "name": "Parent 1"},
         "users/p2": {"uid": "p2", "role": "parent", "status": "approved", "centerId": "c1", "name": "Parent 2"},
-        "users/cg1": {"uid": "cg1", "role": "caregiver", "status": "approved", "centerId": "c1", "name": "Caregiver"},
         "users/a2": {"uid": "a2", "role": "admin", "status": "approved", "centerId": "c2", "name": "Other Admin"},
         "students/s1": {
             "id": "s1", "name": "Child One", "centerId": "c1", "parentId": "p1",
-            "teacherId": "t1", "therapistIds": ["h1"], "caregiverIds": ["cg1"],
+            "teacherId": "t1", "therapistIds": ["h1"],
         },
         "students/s2": {
             "id": "s2", "name": "Child Two", "centerId": "c1", "parentId": "p2",
-            "teacherId": "t1", "therapistIds": ["h1"], "caregiverIds": [],
+            "teacherId": "t1", "therapistIds": ["h1"],
         },
         "students/s1/medicalProfile/main": {"allergies": ["peanuts"], "medications": []},
         "students/s2/medicalProfile/main": {"allergies": ["lactose"], "medications": []},
