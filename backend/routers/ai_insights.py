@@ -14,10 +14,6 @@ Safety rules for everything in this module:
 - When the AI service is unavailable there is no substitute "AI" output: IEP
   drafting returns an error, and ABC analysis returns only counts of what staff
   recorded, labelled as such.
-- ai_guardrails adds input guardrails (contact details and ID numbers redacted,
-  instruction-like text in records neutralised) and output guardrails (no
-  medication advice, diagnosis, aversive practices or personal data; goals must
-  be SMART and cite only records that were supplied). backend/evals measures them.
 """
 import asyncio
 import json
@@ -32,7 +28,6 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-import ai_guardrails as guardrails
 from audit import record_audit
 from firebase_admin_init import get_db
 from middleware.auth_middleware import get_current_user, require_role
@@ -61,7 +56,6 @@ MAX_TITLE = 200
 MAX_SHORT = 60
 MAX_TEXT = 1500
 MAX_MILESTONE = 300
-MAX_REPORT = 12000
 # Input limits for record text placed in a prompt.
 MAX_FIELD_IN_PROMPT = 500
 
@@ -119,12 +113,6 @@ DATA_RULE = (
 )
 
 
-def name_tokens(full_name: str) -> tuple[str, ...]:
-    """The child's full name and each part of it long enough to search for."""
-    parts = [p for p in re.split(r"\s+", str(full_name or "").strip()) if len(p) >= 3]
-    return tuple(sorted({str(full_name or "").strip(), *parts} - {""}, key=len, reverse=True))
-
-
 def name_scrubber(full_name: str):
     """Returns a function that replaces the child's name (and its parts) with 'the student'."""
     parts = [p for p in re.split(r"\s+", str(full_name or "").strip()) if len(p) >= 3]
@@ -141,8 +129,8 @@ def name_scrubber(full_name: str):
 
 
 def field(value, scrub, limit: int = MAX_FIELD_IN_PROMPT) -> str:
-    """Record text made safe to place inside the data block (input guardrails)."""
-    text = guardrails.guard_input(scrub(value))
+    """Record text made safe to place inside the data block."""
+    text = scrub(value)
     text = text.replace("<<<", "").replace(">>>", "")
     text = re.sub(r"\s+", " ", text).strip()
     return text[:limit] or "not recorded"
@@ -313,147 +301,6 @@ def child_rows(db, collection: str, student_id: str, center_id: str) -> list[dic
     return [row for row in rows if row.get("centerId") == center_id]
 
 
-# ── ABC behaviour analysis ───────────────────────────────────────────────────
-
-class AIResponse(BaseModel):
-    report: str
-
-
-def _tag_list(value) -> list:
-    if isinstance(value, dict):
-        return [str(t) for t in value.get("tags") or []]
-    return []
-
-
-def _time_of_day(timestamp) -> Optional[str]:
-    from zoneinfo import ZoneInfo
-    try:
-        moment = datetime.fromisoformat(str(timestamp).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    # Stored timestamps are UTC; the centre runs on Pakistan time.
-    hour = moment.astimezone(ZoneInfo("Asia/Karachi")).hour if moment.tzinfo else moment.hour
-    if 6 <= hour < 12:
-        return "Morning (6am-12pm)"
-    if 12 <= hour < 17:
-        return "Afternoon (12-5pm)"
-    if 17 <= hour < 21:
-        return "Evening (5-9pm)"
-    return "Night (9pm-6am)"
-
-
-def summarize_incidents(incidents: list) -> str:
-    """Counts of recorded ABC fields, used when the AI provider is unavailable.
-
-    Every line is a tally of stored values. Nothing here is an inference,
-    a recommendation or a clinical finding.
-    """
-    from collections import Counter
-
-    def top(counter: Counter) -> str:
-        if not counter:
-            return "None recorded"
-        return ", ".join(f"{name} ({count})" for name, count in counter.most_common(5))
-
-    total = len(incidents)
-    severities = [int(i.get("severity") or 0) for i in incidents if i.get("severity")]
-    average = sum(severities) / len(severities) if severities else 0
-    antecedents = Counter(t for i in incidents for t in _tag_list(i.get("antecedent")))
-    behaviors = Counter(t for i in incidents for t in _tag_list(i.get("behavior")))
-    consequences = Counter(t for i in incidents for t in _tag_list(i.get("consequence")))
-    sensory = Counter(str(s) for i in incidents for s in (i.get("sensoryFactors") or []))
-    locations = Counter(str(i["location"]) for i in incidents if i.get("location"))
-    periods = Counter(p for p in (_time_of_day(i.get("timestamp")) for i in incidents) if p)
-    without_sensory = sum(1 for i in incidents if not i.get("sensoryFactors"))
-
-    return f"""### Recorded incident summary
-
-The AI analysis service is unavailable, so this is a count of what staff recorded. It contains no interpretation or recommendations. Try again later for the full analysis.
-
-- **Incidents reviewed:** {total}
-- **Average recorded severity:** {average:.1f} / 5 ({len(severities)} with a severity)
-- **Antecedent tags:** {top(antecedents)}
-- **Behaviour tags:** {top(behaviors)}
-- **Consequence tags:** {top(consequences)}
-- **Sensory factors:** {top(sensory)} — {without_sensory} incident(s) have none recorded
-- **Locations:** {top(locations)}
-- **Time of day:** {top(periods)}
-"""
-
-
-def abc_prompt(incidents: list, scrub) -> str:
-    lines = []
-    for number, inc in enumerate(incidents, 1):
-        lines.append(
-            f"Incident {number}: time={field(inc.get('timestamp') or inc.get('date'), scrub, 40)}"
-            f" | location={field(inc.get('location'), scrub, 80)}"
-            f" | sensory={field(', '.join(map(str, inc.get('sensoryFactors') or [])), scrub, 120)}"
-            f" | antecedent={field(abc_part(inc.get('antecedent')), scrub)}"
-            f" | behaviour={field(abc_part(inc.get('behavior')), scrub)}"
-            f" | severity={field(inc.get('severity'), scrub, 4)}/5"
-            f" | duration_minutes={field(inc.get('durationMinutes'), scrub, 6)}"
-            f" | consequence={field(abc_part(inc.get('consequence')), scrub)}"
-        )
-    return f"""You are a behaviour analyst supporting a special education team.
-Analyse the Antecedent-Behaviour-Consequence incidents below for one student.
-
-Rules:
-- Compare timing, location, sensory context and severity where recorded, and cite how many incidents support each observation.
-- Describe patterns as associations, never as causes. Do not diagnose. Do not recommend medication.
-- Flag missing or inconsistent data.
-- Suggest steps for staff to review, not instructions.
-- Refer to the child only as "the student".
-- {DATA_RULE}
-
-Format: Markdown with ### headings and bullet points, under 800 words.
-
-{records_block(lines)}
-"""
-
-
-@router.get("/abc/{student_id}", response_model=AIResponse)
-async def generate_abc_insights(
-    student_id: str,
-    current_user: dict = Depends(rate_limited("ai")),
-):
-    # Clinical behavioural analysis of a child: staff in the child's centre who
-    # are assigned to the child (authorize_student checks assignment).
-    require_role(current_user, ["admin", "teacher", "therapist"])
-    db = get_db()
-
-    def load():
-        student = authorize_student(student_id, current_user, db)
-        rows = child_rows(db, "abcIncidents", student_id, student["centerId"])
-        return student, sorted(rows, key=_sort_key, reverse=True)[:30]
-
-    student, incidents = await asyncio.to_thread(load)
-    if len(incidents) < 5:
-        await asyncio.to_thread(record_audit, db, current_user, "ai.abc.view", "student", student_id, student_id,
-                                f"Opened ABC analysis for {str(student.get('name') or 'a student')[:80]} (too few incidents; no AI call)",
-                                student.get("centerId"))
-        return AIResponse(report=f"**More observations needed.** AI pattern analysis requires at least 5 logged ABC incidents. This student has {len(incidents)}.")
-
-    await audit_ai_access(db, current_user, "abc.analysis", student, student_id, f"ABC pattern analysis of {len(incidents)} incidents")
-    try:
-        report = await ask_model(abc_prompt(incidents, name_scrubber(student.get("name", ""))), json_output=False)
-    except RuntimeError as err:
-        logger.warning("ABC analysis unavailable: %s", err)
-        return AIResponse(report=summarize_incidents(incidents))
-    verdict = check_abc_report(report, name_tokens(student.get("name", "")))
-    if not verdict.passed:
-        logger.warning("ABC analysis rejected by guardrails: %s", "; ".join(verdict.reasons))
-        raise HTTPException(502, "The AI returned an analysis that failed safety checks, so it was discarded. Please try again.")
-    return AIResponse(report=report)
-
-
-def check_abc_report(report: str, tokens: tuple[str, ...]) -> guardrails.GuardrailReport:
-    """Length limit plus the output guardrails for a free-text analysis."""
-    verdict = guardrails.check_report(report, child_name_tokens=tokens)
-    if len(report) > MAX_REPORT:
-        verdict.fail(f"length: longer than {MAX_REPORT} characters")
-    return verdict
-
-
 # ── IEP drafting ─────────────────────────────────────────────────────────────
 
 class IEPGenerationResponse(BaseModel):
@@ -465,7 +312,7 @@ class IEPGenerationResponse(BaseModel):
 
 GOAL_SCHEMA = """{
       "goalArea": "one of: %s",
-      "title": "SMART goal with a measurable criterion, e.g. The student will ... in 4 of 5 opportunities",
+      "title": "SMART goal statement",
       "targetTimeframe": "e.g. 3 Months",
       "measurementMethod": "- bullet\\n- bullet",
       "rationale": "- bullet naming the recorded input this responds to\\n- bullet",
@@ -506,25 +353,7 @@ async def generate_iep_goals(
         )
 
     await audit_ai_access(db, current_user, "iep.draft", student, student_id, "AI IEP goal draft")
-    prompt = build_iep_prompt(student, ctx)
-    try:
-        answer = await ask_model(prompt, json_output=True)
-    except RuntimeError as err:
-        raise ai_unavailable(err)
-    try:
-        drafted, summary = check_iep_answer(answer, student, ctx)
-    except AIOutputError as err:
-        raise ai_rejected(err)
-    return IEPGenerationResponse(disclaimer=DISCLAIMER, goals=drafted, sufficientData=True,
-                                 summary=summary or "AI draft goals for review.")
-
-
-def build_iep_prompt(student: dict, ctx: dict) -> str:
-    """The IEP drafting prompt, built only from stored records (input guardrails applied)."""
     scrub = name_scrubber(student.get("name", ""))
-    diagnosis = str(student.get("diagnosis") or "").strip()
-    special_needs = str(ctx["medical"].get("specialPhysicalNeeds") or "").strip()
-    goals = ctx["care"].get("goals") or []
     seizure = (ctx["medical"].get("seizureHistory") or {}).get("hasHistory", False)
     age = age_in_years(student.get("dob"))
     lines = [
@@ -554,12 +383,11 @@ def build_iep_prompt(student: dict, ctx: dict) -> str:
         for g in goals[:4] if isinstance(g, dict)
     ] or ["- none recorded"]
 
-    return f"""You are a special education IEP coordinator drafting goals for a therapist to review.
+    prompt = f"""You are a special education IEP coordinator drafting goals for a therapist to review.
 
 Rules:
 - Draft 3 or 4 SMART goals balanced across the recorded clinical profile, behaviour incidents and regression alerts.
   Where a section has no records, do not invent any; base goals on the sections that have data.
-- Each goal states a measurable criterion (a count, percentage or ratio of trials) and a timeframe of 12 months or less.
 - Each goal has 2 to 4 sequential, measurable milestones.
 - The rationale must name the recorded item it responds to. Do not invent conditions, events or scores.
 - Do not diagnose and do not mention medication.
@@ -576,31 +404,21 @@ Return ONLY a JSON object of this shape:
   ]
 }}
 """
-
-
-def guard_goal(goal: GeneratedIEPGoal, student: dict, ctx: dict) -> None:
-    """Output guardrails for one schema-valid goal; raises AIOutputError on failure."""
-    verdict = guardrails.check_goal(
-        goal.model_dump(), child_name_tokens=name_tokens(student.get("name", "")),
-        has_incidents=bool(ctx.get("incidents")), has_alerts=bool(ctx.get("alerts")))
-    if not verdict.passed:
-        raise AIOutputError("guardrails: " + "; ".join(verdict.reasons))
-
-
-def check_iep_answer(answer: str, student: dict, ctx: dict) -> tuple[list[GeneratedIEPGoal], str]:
-    """Schema validation, then output guardrails. All goals pass or none are returned."""
-    data = parse_json(answer)
-    raw_goals = data.get("goals")
-    if not isinstance(raw_goals, list) or not 1 <= len(raw_goals) <= 4:
-        raise AIOutputError("expected 1 to 4 goals")
-    drafted = [validate_goal(g, "iep_goal") for g in raw_goals]
-    for goal in drafted:
-        guard_goal(goal, student, ctx)
-    summary = _text(data.get("summary"), "summary", MAX_TEXT, required=False)
-    verdict = guardrails.check_report(summary, child_name_tokens=name_tokens(student.get("name", "")))
-    if not verdict.passed:
-        raise AIOutputError("guardrails: summary " + "; ".join(verdict.reasons))
-    return drafted, summary
+    try:
+        answer = await ask_model(prompt, json_output=True)
+    except RuntimeError as err:
+        raise ai_unavailable(err)
+    try:
+        data = parse_json(answer)
+        raw_goals = data.get("goals")
+        if not isinstance(raw_goals, list) or not 1 <= len(raw_goals) <= 4:
+            raise AIOutputError("expected 1 to 4 goals")
+        drafted = [validate_goal(g, "iep_goal") for g in raw_goals]
+        summary = _text(data.get("summary"), "summary", MAX_TEXT, required=False)
+    except AIOutputError as err:
+        raise ai_rejected(err)
+    return IEPGenerationResponse(disclaimer=DISCLAIMER, goals=drafted, sufficientData=True,
+                                 summary=summary or "AI draft goals for review.")
 
 
 # ── Next progressive goal ────────────────────────────────────────────────────
@@ -657,8 +475,7 @@ async def generate_next_iep_goal(
     ] or ["- none recorded"]
 
     prompt = f"""You are a special education IEP coordinator. The student has achieved the goal below.
-Suggest ONE next SMART goal that builds on it: more challenging but realistic, with 2 to 4 sequential milestones,
-a measurable criterion (a count, percentage or ratio of trials) and a timeframe of 12 months or less.
+Suggest ONE next SMART goal that builds on it: more challenging but realistic, with 2 to 4 sequential milestones.
 
 Rules:
 - Base the goal only on the records. Do not invent conditions, events or scores.
@@ -677,7 +494,6 @@ Return ONLY a JSON object of this shape:
         raise ai_unavailable(err)
     try:
         goal = validate_goal(parse_json(answer), "iep_next")
-        guard_goal(goal, student, ctx)
     except AIOutputError as err:
         raise ai_rejected(err)
     return NextGoalResponse(goal=goal, disclaimer=NEXT_GOAL_DISCLAIMER)

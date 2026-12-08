@@ -9,15 +9,13 @@ import PatternTable from "@/components/abc-tracker/PatternTable";
 import LogIncidentModal from "@/components/abc-tracker/LogIncidentModal";
 import { useAuth } from "@/lib/auth-context";
 
-import toast from "react-hot-toast";
-import ReactMarkdown from "react-markdown";
-import { Sparkles, BarChart2, TrendingUp, Search, Zap, BrainCircuit, Lightbulb, ClipboardList, Save, X, Filter, MapPin, Ear, Clock, AlertTriangle } from "lucide-react";
+import { BarChart2, TrendingUp, Search, Zap, Lightbulb, ClipboardList, Filter, MapPin, Ear, Clock } from "lucide-react";
 import { useStudentViewAudit } from "@/lib/use-view-audit";
 
 const NO_FILTERS = { from: "", to: "", timeOfDay: "", location: "", sensory: "" };
 
 export default function ABCTrackerPage() {
-  const { profile, getIdToken } = useAuth();
+  const { profile } = useAuth();
   const [students, setStudents] = useState<{ id: string; name: string; parentId?: string }[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<{ id: string; name: string } | null>(null);
   useStudentViewAudit(selectedStudent?.id, selectedStudent?.name, "abc-tracker");
@@ -31,13 +29,6 @@ export default function ABCTrackerPage() {
   const filtersActive = Object.values(filters).some(Boolean);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
-
-  // AI Insights State
-  const [aiReport, setAiReport] = useState<string | null>(null);
-  const [aiReviewed, setAiReviewed] = useState(false);
-  const [aiLoading, setAiLoading] = useState(false);
-  const [showAiModal, setShowAiModal] = useState(false);
-  const [btnHover, setBtnHover] = useState(false);
 
   const canWrite = profile?.role ? ["teacher", "therapist", "admin"].includes(profile.role) : false;
 
@@ -108,33 +99,6 @@ export default function ABCTrackerPage() {
     }
   };
 
-  const generateAiReport = async () => {
-    if (!selectedStudent) return;
-    setAiLoading(true);
-    setShowAiModal(true);
-    try {
-      const token = await getIdToken();
-      if (!token) throw new Error("You must be signed in to generate insights.");
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/ai-insights/abc/${selectedStudent.id}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.detail || "Failed to fetch AI insights");
-      }
-      const data = await res.json();
-      setAiReport(data.report);
-      setAiReviewed(false);
-    } catch (err) {
-      console.error("AI Gen Error:", err);
-      toast.error(err instanceof Error ? err.message : "AI generation failed. Check that the Gemini API key is set.");
-      setShowAiModal(false);
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
   if (!selectedStudent) {
     return (
       <div className="glass-card animate-fade-in" style={{ padding: "40px", textAlign: "center" }}>
@@ -164,44 +128,12 @@ export default function ABCTrackerPage() {
         <div style={{ flex: 1 }} />
         {canWrite && (
           <div style={{ display: "flex", gap: "12px" }}>
-            <button 
-              className="btn-primary" 
-              onClick={generateAiReport}
-              disabled={incidents.length < 5 || loading}
-              onMouseEnter={() => setBtnHover(true)}
-              onMouseLeave={() => setBtnHover(false)}
-              style={{ 
-                padding: "10px 20px", 
-                background: btnHover 
-                  ? "linear-gradient(135deg, #4f46e5 0%, #4338ca 100%)" 
-                  : "linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)", 
-                boxShadow: btnHover
-                  ? "0 6px 20px rgba(99, 102, 241, 0.5)"
-                  : "0 4px 14px rgba(99, 102, 241, 0.3)",
-                transform: btnHover ? "translateY(-1px)" : "none",
-                transition: "all 0.2s ease",
-                border: "none",
-                opacity: incidents.length < 5 || loading ? 0.55 : 1,
-                cursor: incidents.length < 5 || loading ? "not-allowed" : "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: "8px"
-              }}
-            >
-              <Sparkles size={16} /> {incidents.length < 5 ? `AI report needs ${5 - incidents.length} more observation${5 - incidents.length === 1 ? "" : "s"}` : "Generate Deep AI Report"}
-            </button>
             <button id="abc-log-btn" className="btn-primary" onClick={() => setShowModal(true)} style={{ padding: "10px 20px" }}>
               + Log Incident
             </button>
           </div>
         )}
       </div>
-
-      {incidents.length < 5 && !loading && (
-        <div className="glass-card" role="status" style={{ padding: "14px 18px", marginBottom: 20, color: "var(--text-secondary)" }}>
-          Pattern summaries and AI analysis appear after 5 incidents, as required by the clinical reporting threshold. {5 - incidents.length} more observation{5 - incidents.length === 1 ? " is" : "s are"} needed.
-        </div>
-      )}
 
       {/* Filters (WBS 3.3.3): time, location and sensory factor */}
       {incidents.length > 0 && (
@@ -348,8 +280,7 @@ export default function ABCTrackerPage() {
                         </div>
                       </td>
                       <td>
-                        <div style={{ fontSize: "0.82rem" }}>{inc.consequence.text || "—"}</div>
-                        <div style={{ display: "flex", gap: "4px", marginTop: "3px", flexWrap: "wrap" }}>
+                        <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
                           {inc.consequence.tags.map(t => <span key={t} className="chip chip-purple" style={{ fontSize: "0.65rem", padding: "1px 6px" }}>{t}</span>)}
                         </div>
                       </td>
@@ -370,110 +301,6 @@ export default function ABCTrackerPage() {
       </div>
 
       {showModal && <LogIncidentModal onClose={() => setShowModal(false)} onSaved={handleSaved} />}
-
-      {/* AI Report Modal */}
-      {showAiModal && (
-        <div style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", background: "rgba(30,40,60,0.5)", backdropFilter: "blur(4px)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 1000 }}>
-          <div className="glass-card animate-slide-up" style={{ width: "90%", maxWidth: "800px", maxHeight: "85vh", display: "flex", flexDirection: "column", background: "linear-gradient(135deg, rgba(255,255,255,0.95), rgba(240,245,255,0.95))" }}>
-            <div style={{ padding: "24px 30px", borderBottom: "1px solid rgba(0,0,0,0.05)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h2 style={{ margin: 0, color: "var(--primary-dark)", display: "flex", alignItems: "center", gap: "10px" }}>
-                <BrainCircuit size={22} /> Deep Behavioral Analysis
-              </h2>
-              <button onClick={() => setShowAiModal(false)} style={{ background: "none", border: "none", fontSize: "1.5rem", cursor: "pointer", color: "var(--text-secondary)" }}><X size={20} /></button>
-            </div>
-            <div style={{ padding: "30px", overflowY: "auto", flex: 1 }}>
-              {aiLoading ? (
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "300px", gap: "20px" }}>
-                  <div className="spinner" style={{ width: "48px", height: "48px", border: "5px solid rgba(123,196,196,0.3)", borderTopColor: "var(--accent-teal)", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
-                  <p style={{ color: "var(--text-secondary)", fontWeight: 600, fontSize: "1.1rem" }}>Analyzing {selectedStudent?.name}&apos;s behavioral patterns...</p>
-                  <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-                </div>
-              ) : (
-                <div className="markdown-content" style={{ lineHeight: 1.7, color: "var(--text-primary)", fontSize: "0.95rem" }}>
-                  {aiReport && (
-                    <div role="note" style={{ display: "flex", gap: "10px", alignItems: "flex-start", padding: "12px 14px", marginBottom: "18px", borderRadius: "10px", background: "rgba(214,158,46,0.12)", border: "1px solid rgba(214,158,46,0.35)", fontSize: "0.85rem", lineHeight: 1.5 }}>
-                      <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
-                      <div><strong>DRAFT: generated by AI from the recorded incidents.</strong> Patterns are associations, not causes. A teacher or therapist must review it before it is used or saved to the care plan.</div>
-                    </div>
-                  )}
-                  <ReactMarkdown>{aiReport || "No report generated."}</ReactMarkdown>
-                  <style>{`
-                    .markdown-content h3 {
-                      font-size: 1.15rem;
-                      font-weight: 700;
-                      color: var(--primary-dark);
-                      margin-top: 22px;
-                      margin-bottom: 8px;
-                      border-bottom: 1px solid rgba(61, 79, 107, 0.15);
-                      padding-bottom: 6px;
-                    }
-                    .markdown-content p {
-                      margin-bottom: 12px;
-                    }
-                    .markdown-content ul, .markdown-content ol {
-                      padding-left: 20px;
-                      margin-bottom: 16px;
-                      list-style-position: outside;
-                    }
-                    .markdown-content ul {
-                      list-style-type: disc;
-                    }
-                    .markdown-content ol {
-                      list-style-type: decimal;
-                    }
-                    .markdown-content li {
-                      margin-bottom: 8px;
-                    }
-                    .markdown-content strong {
-                      font-weight: 700;
-                      color: var(--primary-dark);
-                    }
-                  `}</style>
-                </div>
-              )}
-            </div>
-            {/* Modal Footer */}
-            <div style={{ padding: "16px 30px", borderTop: "1px solid rgba(61, 79, 107, 0.08)", display: "flex", justifyContent: "flex-end", gap: "12px", background: "rgba(61, 79, 107, 0.02)" }}>
-              {!aiLoading && aiReport && profile?.role === "therapist" && (
-                <label style={{ display: "flex", alignItems: "center", gap: "8px", marginRight: "auto", fontSize: "0.85rem", cursor: "pointer" }}>
-                  <input type="checkbox" checked={aiReviewed} onChange={e => setAiReviewed(e.target.checked)} />
-                  I have reviewed this draft
-                </label>
-              )}
-              <button className="btn-ghost" onClick={() => setShowAiModal(false)}>Close</button>
-              {/* Only therapists can write the care plan (firestore.rules). */}
-              {!aiLoading && aiReport && profile?.role === "therapist" && (
-                <button 
-                  className="btn-primary" 
-                  disabled={!aiReviewed}
-                  title={aiReviewed ? undefined : "Review the draft and tick the box first"}
-                  onClick={async () => {
-                    try {
-                      // Merge only the report. Re-sending the goals would trip the
-                      // care-plan version check and could overwrite a concurrent edit.
-                      await studentsDb.updateCarePlan(selectedStudent.id, {
-                        lastAiReport: { 
-                          report: aiReport, 
-                          timestamp: new Date().toISOString(),
-                          aiGenerated: true,
-                          reviewedBy: profile?.uid ?? null,
-                        } 
-                      });
-                      toast.success("AI Report saved to Care Plan!");
-                    } catch (err) {
-                      console.error("Save error:", err);
-                      toast.error("Failed to save report to Care Plan.");
-                    }
-                  }}
-                  style={{ padding: "10px 20px", display: "flex", alignItems: "center", gap: "8px" }}
-                >
-                  <Save size={16} /> Save reviewed draft to Care Plan
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
